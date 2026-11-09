@@ -36,8 +36,10 @@ import argparse
 import json
 import os
 import select
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -56,17 +58,9 @@ if _VENDORED_SKILL_CREATOR.is_dir() and str(_VENDORED_SKILL_CREATOR) not in sys.
 from scripts.utils import parse_skill_md
 
 
-def find_project_root() -> Path:
-    """Find the project root by walking up from cwd looking for .claude/.
-
-    Mimics how Claude Code discovers its project root, so the command file
-    we create ends up where claude -p will look for it.
-    """
-    current = Path.cwd()
-    for parent in [current, *current.parents]:
-        if (parent / ".claude").is_dir():
-            return parent
-    return current
+# DIVERGENCE 1 (isolation): the vendored find_project_root() that walked up
+# from cwd toward $HOME to find one shared .claude/ dir is deliberately
+# removed - each probe now creates its own private root (see run_single_query).
 
 
 def run_single_query(
@@ -74,7 +68,6 @@ def run_single_query(
     skill_name: str,
     skill_description: str,
     timeout: int,
-    project_root: str,
     model: str | None = None,
 ) -> bool:
     """Run a single query and return whether the skill was triggered.
@@ -87,7 +80,12 @@ def run_single_query(
     """
     unique_id = uuid.uuid4().hex[:8]
     clean_name = f"{skill_name}-skill-{unique_id}"
-    project_commands_dir = Path(project_root) / ".claude" / "commands"
+    # --- DIVERGENCE 1 (isolation): per-probe mkdtemp project root. The ---
+    # --- vendored base staged every probe's command into one shared root ---
+    # --- (find_project_root walking up toward $HOME), so concurrent probes ---
+    # --- observed sibling command files and the uuid detector misfired. ---
+    project_root = Path(tempfile.mkdtemp(prefix="skill-eval-"))
+    project_commands_dir = project_root / ".claude" / "commands"
     command_file = project_commands_dir / f"{clean_name}.md"
 
     try:
@@ -104,8 +102,11 @@ def run_single_query(
         )
         command_file.write_text(command_content)
 
+        # rpw test seam (carry glue): unit tests stub the probe binary via
+        # SKILL_EVAL_CLAUDE_BIN; default is the real claude CLI, unchanged.
+        probe_bin = os.environ.get("SKILL_EVAL_CLAUDE_BIN", "claude")
         cmd = [
-            "claude",
+            probe_bin,
             "-p", query,
             "--output-format", "stream-json",
             "--verbose",
@@ -118,6 +119,10 @@ def run_single_query(
         # Claude Code session. The guard is for interactive terminal conflicts;
         # programmatic subprocess usage is safe.
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+        # S-002 clause (set with DIVERGENCE 1's run environment): thinking-
+        # heavy router models can spend the whole per-query timeout emitting
+        # thinking_tokens with no tool_use.
+        env["DISABLE_INTERLEAVED_THINKING"] = "1"
 
         process = subprocess.Popen(
             cmd,
@@ -214,8 +219,9 @@ def run_single_query(
 
         return triggered
     finally:
-        if command_file.exists():
-            command_file.unlink()
+        # DIVERGENCE 1 (isolation): remove the whole private root; the
+        # vendored base unlinked only the single command file.
+        shutil.rmtree(project_root, ignore_errors=True)
 
 
 def run_eval(
@@ -224,7 +230,6 @@ def run_eval(
     description: str,
     num_workers: int,
     timeout: int,
-    project_root: Path,
     runs_per_query: int = 1,
     trigger_threshold: float = 0.5,
     model: str | None = None,
@@ -242,7 +247,6 @@ def run_eval(
                     skill_name,
                     description,
                     timeout,
-                    str(project_root),
                     model,
                 )
                 future_to_info[future] = (item, run_idx)
@@ -294,12 +298,20 @@ def run_eval(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run trigger evaluation for a skill description")
+    # rpw: surface real argparse defaults in --help (generated, not hand-written)
+    # so the raised timeout default is user-visible.
+    parser = argparse.ArgumentParser(
+        description="Run trigger evaluation for a skill description",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
     parser.add_argument("--eval-set", required=True, help="Path to eval set JSON file")
     parser.add_argument("--skill-path", required=True, help="Path to skill directory")
     parser.add_argument("--description", default=None, help="Override description to test")
     parser.add_argument("--num-workers", type=int, default=10, help="Number of parallel workers")
-    parser.add_argument("--timeout", type=int, default=30, help="Timeout per query in seconds")
+    # DIVERGENCE 1 run environment (S-002 clause): 150s floor as default -
+    # the vendored 30s default expired while router models were still
+    # emitting thinking tokens.
+    parser.add_argument("--timeout", type=int, default=150, help="Timeout per query in seconds")
     parser.add_argument("--runs-per-query", type=int, default=3, help="Number of runs per query")
     parser.add_argument("--trigger-threshold", type=float, default=0.5, help="Trigger rate threshold")
     parser.add_argument("--model", default=None, help="Model to use for claude -p (default: user's configured model)")
@@ -315,7 +327,6 @@ def main():
 
     name, original_description, content = parse_skill_md(skill_path)
     description = args.description or original_description
-    project_root = find_project_root()
 
     if args.verbose:
         print(f"Evaluating: {description}", file=sys.stderr)
@@ -326,7 +337,6 @@ def main():
         description=description,
         num_workers=args.num_workers,
         timeout=args.timeout,
-        project_root=project_root,
         runs_per_query=args.runs_per_query,
         trigger_threshold=args.trigger_threshold,
         model=args.model,

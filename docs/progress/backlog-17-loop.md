@@ -105,7 +105,8 @@
 | ID | Task | Scenarios | Files | Mode | Status | Evidence |
 |---|---|---|---|---|---|---|
 | T1 | carried fork + provenance header | S-003 | `scripts/skill-creator-eval/` | implement | **done** | red: 2 tests FAILED (fork absent) → green: `Ran 2 tests ... OK`; fork = vendored bytes + header + glue only (assembly fidelity assert passed); vendored diff oracle empty |
-| T2 | isolation divergence (mkdtemp roots, own command file, cwd, env, timeout default) | S-001 (+S-002 env/timeout clauses) | fork `run_eval.py` + tests | implement | **in_progress** | — |
+| T2 | isolation divergence (mkdtemp roots, own command file, cwd, env, timeout default) | S-001 (+S-002 env/timeout clauses) | fork `run_eval.py` + tests | implement | **done** | red: 2 FAILED (no seam/isolation) → green: `Ran 4 tests ... OK` (0.8s); evidence: disjoint mkdtemp roots, 1 command file each, `DISABLE_INTERLEAVED_THINKING=1`, generated `--help` default 150; vendored diff oracle empty |
+| T3 | timeout semantics (outcome tri-state, denominator, summary timeouts, all-timeout nonzero + diagnostic) | S-002 | fork + tests | implement | **in_progress** | — |
 | T2 | isolation divergence (mkdtemp roots, own command file, cwd, env, timeout default) | S-001 (+S-002 env/timeout clauses) | fork `run_eval.py` + tests | implement | pending | — |
 | T3 | timeout semantics (outcome tri-state, denominator, summary timeouts, all-timeout nonzero + diagnostic) | S-002 | fork + tests | implement | pending | — |
 | T4 | entrypoint audit (run_loop.py defective? used?) | S-004 | read-only | verify/audit | pending | — |
@@ -123,6 +124,11 @@
 ## Context exception log
 
 (empty)
+
+### Incidents (2026-11-09, T2)
+
+1. **Accidental model calls during T2 red (2 claude -p probes).** The red-run precondition matched `SKILL_EVAL_CLAUDE_BIN` in fork *text* — the provenance header already names the seam — so the fork launched and invoked the real `claude` CLI (2 probes, killed by the 20s test timeout; staging files cleaned by the fork's finally-unlink; verified no leftovers in `~/.claude/commands`). Hardened: (a) PATH stripped to `/usr/bin:/bin` + tmpdir so a seam-less fork cannot resolve `claude` at all; (b) precondition now matches the code expression `os.environ.get("SKILL_EVAL_CLAUDE_BIN"`. Post-fix red is model-call-free (0.27s run). **Budget disclosure: 2 unintended model-backed calls (not T5 probes); T5 still bounded 3+retry≤6. Flagged for overseer in final report.**
+2. **apply_edits partial apply (batch of 12).** Tool reported 12/12 applied but the `import shutil/tempfile` edit did not persist; caught by the behavioral test (`Warning: query failed: name 'tempfile' is not defined` in pool children) — py_compile could not catch a missing import. Fixed with a single re-edit; verified against ground truth by grep. Lesson confirmed (rpce-tool-gotchas): re-verify batch edits behaviorally/by grep, not by tool acknowledgement.
 
 ## Initialization
 
