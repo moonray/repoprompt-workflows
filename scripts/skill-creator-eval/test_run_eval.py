@@ -119,6 +119,13 @@ elif "FOREIGN" in query:
           "delta": {"type": "input_json_delta",
                      "partial_json": json.dumps({"skill": "demo-pro"})}}})
     emit({"type": "stream_event", "event": {"type": "content_block_stop"}})
+elif "MSGSKILL" in query:
+    # live-observed shape (E1 T5 capture + E2 T8): the tool_use arrives in
+    # a full assistant message; the stream-event credit path never fires.
+    # (Marker must not contain REALSKILL/TRIGGER/THINK/STALL - branch order.)
+    emit({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "Skill",
+         "input": {"skill": "demo"}}]}})
 else:
     emit({"type": "result", "subtype": "success"})
 '''
@@ -319,6 +326,22 @@ class RealNameCreditTest(unittest.TestCase):
         self.assertTrue(row["pass"])
         self.assertIn("real-name", proc.stderr,
                       "credit-mechanism diagnostic missing from stderr")
+
+    def test_real_name_credit_on_assistant_message_path(self):
+        # The live CLI (E1 T5 capture; E2 T8 run - zero stream-path
+        # diagnostics in stderr while all probes credited) reaches the
+        # detector through the full assistant-message path: the credit AND
+        # its stderr diagnostic must work there too.
+        proc = _run_fork_cli(self.tmp_path, self.stub,
+                             ["MSGSKILL via assistant message"], timeout=10)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = json.loads(proc.stdout)
+        row = out["results"][0]
+        self.assertEqual(row["outcomes"], ["trigger"])
+        self.assertEqual(row["triggers"], 1)
+        self.assertTrue(row["pass"])
+        self.assertIn("real-name", proc.stderr,
+                      "credit-mechanism diagnostic missing on the live-active path")
 
     def test_foreign_skill_invocation_is_not_credited(self):
         # "demo-pro" is a foreign skill whose name superstrings the probe

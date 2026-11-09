@@ -293,14 +293,22 @@ def run_single_query(
                             tool_input = content_item.get("input", {})
                             # DIVERGENCE 3 (AM-17-1) applies to the assistant
                             # fallback too: staged uuid OR real-name credit.
+                            # Live streams reach the detector HERE (E2 T8:
+                            # every live credit fired on this path, zero on
+                            # the stream-event path), so the mechanism
+                            # diagnostic is emitted from it as well.
+                            credit = None
                             if tool_name == "Skill" and isinstance(tool_input.get("skill"), str):
                                 skill_ref = tool_input["skill"]
-                                if (clean_name in skill_ref
-                                        or _skill_basename(skill_ref) == _skill_basename(skill_name)):
-                                    triggered = True
+                                if clean_name in skill_ref:
+                                    credit = "staged uuid command"
+                                elif _skill_basename(skill_ref) == _skill_basename(skill_name):
+                                    credit = "real-name Skill invocation"
                             elif tool_name == "Read" and clean_name in tool_input.get("file_path", ""):
-                                triggered = True
-                            return "trigger" if triggered else "no_trigger"
+                                credit = "Read of staged command file"
+                            if credit:
+                                return _credit_trigger(clean_name, credit)
+                            return "no_trigger"
 
                     elif event.get("type") == "result":
                         return "trigger" if triggered else "no_trigger"
