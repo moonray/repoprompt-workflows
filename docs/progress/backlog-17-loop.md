@@ -255,7 +255,7 @@
 | ID | Task | Scenarios | Files | Mode | Status | Evidence |
 |---|---|---|---|---|---|---|
 | T7 | divergence 3 real-name Skill credit + AM-17-1b probe-env sanitization + unit tests | S-005 (AM-17-1/1b clauses) + S-003 (markers) | fork `run_eval.py` + `test_run_eval.py` | implement | **done** | red 3 failures for the right reasons → green `Ran 10 tests in 8.641s / OK`; vendored diff oracle 0 lines; markers grep-verified (below) |
-| T8 | live re-run + conformance update | S-005 + S-003 | fork unmodified, conformance matrix, progress | implement/live | pending | — |
+| T8 | live re-run + conformance update | S-005 + S-003 | fork unmodified, conformance matrix, progress | implement/live | **done** | 3/3 triggers, 0 timeouts, exit 0, NO out-of-band env (fork at dfe9f9b); retry untriggered; matrix → `passed`; F-E2-1 fixed red→green; artifacts `/tmp/rpw17-e2-run1.dCqYCy/` |
 
 ### T7 — detail (2026-11-09)
 
@@ -279,4 +279,28 @@
 - **Finding F-E2-1 (P2, found during T8 evidence review, fixed red→green):** credit-mechanism diagnostic + divergence-3 coverage were missing on the assistant-message detector path — the path live streams actually use (this run's zero-diagnostics observation disproved the T7 "unreachable" inference). Fix: mechanism-aware `_credit_trigger` on that path + `test_real_name_credit_on_assistant_message_path` (red: `FAILED (failures=1)` on the stderr assert → green: `Ran 11 tests in 8.796s / OK`). The live run was NOT re-executed — fork-unmodified evidence stands at `dfe9f9b`.
 - **Incident (disclosed, tooling):** while adding the MSGSKILL stub branch, apply_edits consumed the stub template's final `else:` body (string-literal content — the file compiled but the generated stub would not); a follow-up edit then failed `ownershipLost` (E1 incident-2b class). Repaired via shell exact-replace with read-back + marker counts; no model calls involved; suite green after.
 - **Conformance matrix updated:** S-005 + G4 rows → Conformed (E2) with live evidence; provenance-header Constraints row now names divergences 1/2/3+3b; live-verification row appends E2 accounting; coverage proof `unreconciled: []`; status → **`passed` (E2)**.
+
+## E2 Phase 6 — Final review and closeout (2026-11-09)
+
+### Final full-diff review (explore child 3F01BC3C, fresh read-only session)
+
+- **Result: `{findings: []}` — no P0/P1/P2/P3.** Inspected: spec (full 57 ln), fork @HEAD (490 ln) AND @dfe9f9b (the live-run version, detector region), tests (full), conformance matrix, E2 progress section, live-run artifacts read independently (`/tmp/rpw17-e2-run1.dCqYCy/`), fork delta dfe9f9b..HEAD, vendored purity oracle.
+- Independent validation: suite rerun verbatim `Ran 11 tests in 8.953s / OK`; vendored diff → 0 lines; `cmp` proved the E2 eval-set byte-identical to E1's; fork delta dfe9f9b..HEAD verified **diagnostic-only** (+13/−5, identical credit decisions) — the dfe9f9b live evidence is semantically valid for HEAD.
+- Reviewer's key evidentiary resolution: at dfe9f9b the assistant path already carried silent real-name credit, so the T8 attribution OBSERVATION (zero stream diagnostics → assistant-path credits) holds by valid elimination, and the INFERENCE labeling on real-name attribution is exactly right.
+- Non-finding acknowledged: commit 3b0e9a5's subject says "pass 3/3 via AM-17-1" — a summary line asserting the inferred mechanism; canonical records (this doc + matrix) carry the precise OBSERVED/INFERENCE labeling. Not repaired: history rewrite is gated (Git Safety) and the durable evidence records are exact.
+- Nits considered and rejected by the reviewer: F-E2-1 sentence wording ("coverage" reading disambiguated by the adjacent red-failure description); G1 evidence cell retains E1's "Ran 7 tests" figure with its note cell already carrying "E2 suite 11/11".
+
+### Closeout evidence summary
+
+- **Validation (final, verbatim):** `python3 -m unittest discover -s scripts/skill-creator-eval -p 'test_*.py'` → `Ran 11 tests in 8.940s / OK` at committed HEAD 3b0e9a5; independently `Ran 11 tests in 8.953s / OK` (reviewer rerun).
+- **Oracles (final):** vendored `git diff HEAD -- .agents/skills/.anthropic-skills-skill-creator/` → 0 lines (T7, T8, review); spec contract blob unchanged `7bcd1624` (hash-object re-verified at closeout); DIVERGENCE 1/2/3/3b markers grep-verified (header + code sites).
+- **Conformance matrix:** `docs/spec/eval-harness-isolation.conformance.md` — status **`passed` (E2, 2026-11-09)**; coverage proof `unreconciled: []`; S-005 + G4 Conformed (E2).
+- **Documentation drift audit:** inline `document`-equivalent (E1 precedent): repo grep for harness references outside this issue's spec/plan/progress → only the vendored skill-creator SKILL.md (externally managed, expected); no README/CLAUDE.md/AGENTS.md surface affected; no proposals to apply.
+- **Probe / model-call accounting (E2):** 3 eval probes (T8 run 1) of the 6 ceiling; retry not triggered; **0 accidental, 0 diagnostic model calls**. Oracle transport: 1 verdict / 1 attempt (readiness); lineage totals 2/2 verdicts, 3/4 attempts — within ceiling; no classification consults (no repeated findings).
+- **Test-quality gate:** skill applied this epoch; all new/extended tests pass the checklist (named defects, exact outcomes, entrypoint layer via stub seam, red-verified, deterministic, model-call-free); intentional omission documented and later CLOSED when the live run disproved unreachability (assistant-path test added under F-E2-1).
+- **Amendment ledger (E2):** in force = AM-17-1 + AM-17-1b (principal-ratified at 9bcc88e; implemented in T7; not re-derived). Issued this epoch = none. Declined with reason = crashed-probe semantics P2 (overseer scope guard; vendored-preserved; needs its own amendment if wanted).
+- **Implementation commits (E2):** dfe9f9b (T7) · 3b0e9a5 (T8 + F-E2-1 + matrix). Range `9bcc88e..3b0e9a5`, local-only (not pushed; publication overseer-owned).
+- **Incidents (E2):** (1) stub-marker substring collision masked the first red — fixed (REALSKILL), re-red verified; (2) apply_edits consumed the stub else-body + follow-up ownershipLost (E1 incident-2b class) — shell-repaired with read-back; (3) two matrix edits in a 9-edit batch carried corrupted search strings → failed safe (no match) — repaired via shell exact-replace. No model-call or evidence impact in any incident.
+
+- **state: `merge_ready`** — E2 stops here per orchestrated responsibility. Publication, landing, issue status/close, spec-index row update (proposal recorded in matrix Notes), and upstream filing (user follow-up) belong to the overseer/principal. Resume: nothing in-flight; a new epoch is required only for further amendments (e.g. crash semantics P2 or spec-index landing).
 
