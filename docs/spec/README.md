@@ -7,6 +7,7 @@ Canonical behavioral contracts. Each spec describes *what* and *why*; plans (der
 | [Track-Work Creation-Time Triage](track-work-triage.md) | [#4](https://github.com/moonray/repoprompt-workflows/issues/4) | active |
 | [Ported-Matrix Provenance](port-matrix-provenance.md) | [#8](https://github.com/moonray/repoprompt-workflows/issues/8) | active (slice) |
 | [Eval Harness Isolation](eval-harness-isolation.md) | [#17](https://github.com/moonray/repoprompt-workflows/issues/17) | active |
+| [Oracle Override Shape](oracle-override-shape.md) | [#19](https://github.com/moonray/repoprompt-workflows/issues/19) | active |
 | [Spec Generation Workflow](spec.md) | none | implemented |
 | [Test Generation Workflow](test.md) | none | implemented |
 | [Loop Workflow](loop.md) | none | implemented |
