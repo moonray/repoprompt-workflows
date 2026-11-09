@@ -17,6 +17,24 @@
 #     probes only; the summary carries a timeouts count; an all-timeout run
 #     exits nonzero with a diagnostic naming the thinking-timeout cause.
 #
+#   DIVERGENCE 3 (AM-17-1, real-name Skill credit): the detector also
+#     credits a real-name Skill invocation whose skill basename equals the
+#     probe skill's basename - install.sh symlinks rpw skills into
+#     ~/.claude/skills/, so the model can invoke the real, globally
+#     installed skill and the vendored uuid-only detector measured those
+#     as no_trigger. Measurement caveat: real-name credit reads the
+#     INSTALLED skill's description; valid when the staged candidate
+#     equals the installed description (as in spec S-005), confounding
+#     otherwise.
+#
+#   DIVERGENCE 3b (AM-17-1b, probe-env sanitization): the fork sanitizes
+#     the probe environment itself - strips the provider-override variables
+#     observed in agent sessions (at minimum ANTHROPIC_BASE_URL,
+#     ANTHROPIC_AUTH_TOKEN, CLAUDECODE, and ANTHROPIC_DEFAULT_* model
+#     overrides) and sets DISABLE_INTERLEAVED_THINKING=1 - so a
+#     verification run launched from an agent session needs no
+#     out-of-band env setup.
+#
 # Carry glue (not a behavioral divergence): the sys.path seam below makes the
 # vendored `scripts` package importable from this fork's rpw-owned location,
 # and the probe binary is overridable via SKILL_EVAL_CLAUDE_BIN so tests can
@@ -61,6 +79,51 @@ from scripts.utils import parse_skill_md
 # DIVERGENCE 1 (isolation): the vendored find_project_root() that walked up
 # from cwd toward $HOME to find one shared .claude/ dir is deliberately
 # removed - each probe now creates its own private root (see run_single_query).
+
+
+# --- DIVERGENCE 3 (AM-17-1, real-name Skill credit): global installs ---
+# --- (~/.claude/skills symlinks) let the model invoke the skill by its ---
+# --- real name; the detector credits that invocation like the staged ---
+# --- uuid command. Comparison is exact on basenames, never a substring: ---
+# --- a foreign "bot-wall-pro" must not credit "bot-wall". ---
+def _skill_basename(skill_ref: str) -> str:
+    return skill_ref.rsplit("/", 1)[-1]
+
+
+def _real_name_skill_hit(accumulated: str, skill_name: str) -> bool:
+    """True when a COMPLETE Skill tool input names exactly this probe's
+    skill (basename equality). Called only on completed blocks/inputs,
+    never on partial input_json_delta chunks (which may be truncated)."""
+    try:
+        parsed = json.loads(accumulated)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(parsed, dict):
+        return False
+    invoked = parsed.get("skill")
+    return (
+        isinstance(invoked, str)
+        and _skill_basename(invoked) == _skill_basename(skill_name)
+    )
+
+
+def _credit_trigger(clean_name: str, mechanism: str) -> str:
+    """Stderr-only credit diagnostic (additive; no output-schema change):
+    names how a trigger was credited, keyed by the probe's staged name."""
+    print(f"[{clean_name}] trigger credited via {mechanism}", file=sys.stderr)
+    return "trigger"
+
+
+# --- DIVERGENCE 3b (AM-17-1b, probe-env sanitization): provider overrides ---
+# --- observed leaking from agent sessions (E1 T5 run-1 evidence). Explicit ---
+# --- list - do not add unobserved vars: normal auth (e.g. ANTHROPIC_API_KEY) ---
+# --- must survive sanitization. ---
+_ENV_STRIP_EXACT = frozenset({
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_AUTH_TOKEN",
+    "CLAUDECODE",
+})
+_ENV_STRIP_PREFIX = "ANTHROPIC_DEFAULT_"
 
 
 def run_single_query(
@@ -120,10 +183,20 @@ def run_single_query(
         if model:
             cmd.extend(["--model", model])
 
-        # Remove CLAUDECODE env var to allow nesting claude -p inside a
-        # Claude Code session. The guard is for interactive terminal conflicts;
-        # programmatic subprocess usage is safe.
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+        # DIVERGENCE 3b (AM-17-1b, probe-env sanitization): strip the
+        # provider-override variables observed leaking from agent sessions
+        # (E1 T5 run-1: ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN redirected
+        # the nested CLI at a different backend; ANTHROPIC_DEFAULT_*_MODEL
+        # overrode its models; CLAUDECODE blocks nesting claude -p inside a
+        # Claude Code session - that guard is for interactive terminal
+        # conflicts; programmatic subprocess usage is safe). The fork owning
+        # this means a verification run launched from an agent session needs
+        # no out-of-band env setup.
+        env = {
+            k: v for k, v in os.environ.items()
+            if k not in _ENV_STRIP_EXACT
+            and not k.startswith(_ENV_STRIP_PREFIX)
+        }
         # S-002 clause (set with DIVERGENCE 1's run environment): thinking-
         # heavy router models can spend the whole per-query timeout emitting
         # thinking_tokens with no tool_use.
@@ -193,11 +266,20 @@ def run_single_query(
                             if delta.get("type") == "input_json_delta":
                                 accumulated_json += delta.get("partial_json", "")
                                 if clean_name in accumulated_json:
-                                    return "trigger"
+                                    return _credit_trigger(clean_name, "staged uuid command")
 
                         elif se_type in ("content_block_stop", "message_stop"):
                             if pending_tool_name:
-                                return "trigger" if clean_name in accumulated_json else "no_trigger"
+                                # DIVERGENCE 3 (AM-17-1): credit either the
+                                # staged uuid command or a real-name Skill
+                                # invocation of this probe's skill (complete
+                                # input only - never a partial delta chunk).
+                                if clean_name in accumulated_json:
+                                    return _credit_trigger(clean_name, "staged uuid command")
+                                if (pending_tool_name == "Skill"
+                                        and _real_name_skill_hit(accumulated_json, skill_name)):
+                                    return _credit_trigger(clean_name, "real-name Skill invocation")
+                                return "no_trigger"
                             if se_type == "message_stop":
                                 return "no_trigger"
 
@@ -209,8 +291,13 @@ def run_single_query(
                                 continue
                             tool_name = content_item.get("name", "")
                             tool_input = content_item.get("input", {})
-                            if tool_name == "Skill" and clean_name in tool_input.get("skill", ""):
-                                triggered = True
+                            # DIVERGENCE 3 (AM-17-1) applies to the assistant
+                            # fallback too: staged uuid OR real-name credit.
+                            if tool_name == "Skill" and isinstance(tool_input.get("skill"), str):
+                                skill_ref = tool_input["skill"]
+                                if (clean_name in skill_ref
+                                        or _skill_basename(skill_ref) == _skill_basename(skill_name)):
+                                    triggered = True
                             elif tool_name == "Read" and clean_name in tool_input.get("file_path", ""):
                                 triggered = True
                             return "trigger" if triggered else "no_trigger"

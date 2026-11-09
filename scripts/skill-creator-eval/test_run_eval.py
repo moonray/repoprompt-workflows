@@ -30,11 +30,13 @@ class ProvenanceTest(unittest.TestCase):
     purity of the vendored tree loses its reference point.
     """
 
-    def test_header_names_base_commit_and_both_divergences(self):
+    def test_header_names_base_commit_and_all_divergences(self):
         text = FORK.read_text()
         self.assertIn("8e9ef74", text, "provenance header must name vendored base commit")
         self.assertIn("DIVERGENCE 1 (isolation)", text)
         self.assertIn("DIVERGENCE 2 (timeout semantics)", text)
+        self.assertIn("DIVERGENCE 3 (AM-17-1, real-name Skill credit)", text)
+        self.assertIn("DIVERGENCE 3b (AM-17-1b, probe-env sanitization)", text)
         self.assertIn(".anthropic-skills-skill-creator", text,
                       "header must name the vendored source path")
 
@@ -55,8 +57,13 @@ time.sleep(0.4)  # hold both concurrent probes in-flight so staging overlaps
 ev = os.environ.get("SKILL_EVAL_EVIDENCE_DIR")
 if ev:
     cmds = sorted(p.name for p in (pathlib.Path.cwd() / ".claude" / "commands").glob("*.md"))
+    strip_watch = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE",
+                   "DISABLE_INTERLEAVED_THINKING", "SENTINEL_KEEP")
     rec = {"cwd": os.getcwd(), "commands": cmds,
-           "dit": os.environ.get("DISABLE_INTERLEAVED_THINKING", "UNSET")}
+           "dit": os.environ.get("DISABLE_INTERLEAVED_THINKING", "UNSET"),
+           "env_seen": {k: os.environ.get(k) for k in strip_watch},
+           "env_default_prefix": sorted(
+               k for k in os.environ if k.startswith("ANTHROPIC_DEFAULT_"))}
     (pathlib.Path(ev) / f"probe.{os.getpid()}.json").write_text(json.dumps(rec))
 print(json.dumps({"type": "result", "subtype": "success"}), flush=True)
 '''
@@ -92,6 +99,26 @@ elif "TRIGGER" in query:
           "delta": {"type": "input_json_delta",
                      "partial_json": json.dumps({"skill": clean})}}})
     emit({"type": "stream_event", "event": {"type": "content_block_stop"}})
+elif "REALSKILL" in query:
+    # DIVERGENCE 3 shape: the model invokes the skill by its REAL name
+    # (globally installed via ~/.claude/skills), never the staged uuid
+    # command - E1's live run measured exactly this as no_trigger.
+    # (Marker must not contain "TRIGGER"/"THINK"/"STALL" - branch order.)
+    emit({"type": "stream_event", "event": {"type": "content_block_start",
+          "content_block": {"type": "tool_use", "id": "t1", "name": "Skill"}}})
+    emit({"type": "stream_event", "event": {"type": "content_block_delta",
+          "delta": {"type": "input_json_delta",
+                     "partial_json": json.dumps({"skill": "demo"})}}})
+    emit({"type": "stream_event", "event": {"type": "content_block_stop"}})
+elif "FOREIGN" in query:
+    # foreign skill whose name is a SUPERSTRING of the probe name "demo":
+    # substring credit would wrongly credit it; exact equality must not.
+    emit({"type": "stream_event", "event": {"type": "content_block_start",
+          "content_block": {"type": "tool_use", "id": "t1", "name": "Skill"}}})
+    emit({"type": "stream_event", "event": {"type": "content_block_delta",
+          "delta": {"type": "input_json_delta",
+                     "partial_json": json.dumps({"skill": "demo-pro"})}}})
+    emit({"type": "stream_event", "event": {"type": "content_block_stop"}})
 else:
     emit({"type": "result", "subtype": "success"})
 '''
@@ -120,7 +147,8 @@ def _stub_fork_env(stub):
     return env
 
 
-def _run_fork_cli(tmp_path, stub, queries, timeout=20, evidence_dir=None):
+def _run_fork_cli(tmp_path, stub, queries, timeout=20, evidence_dir=None,
+                  extra_env=None):
     eval_set = tmp_path / "set.json"
     eval_set.write_text(
         json.dumps([{"query": q, "should_trigger": True} for q in queries]))
@@ -131,6 +159,8 @@ def _run_fork_cli(tmp_path, stub, queries, timeout=20, evidence_dir=None):
     env = _stub_fork_env(stub)
     if evidence_dir is not None:
         env["SKILL_EVAL_EVIDENCE_DIR"] = str(evidence_dir)
+    if extra_env:
+        env.update(extra_env)
     return subprocess.run(
         [sys.executable, str(FORK),
          "--eval-set", str(eval_set), "--skill-path", str(skill_dir),
@@ -258,6 +288,97 @@ class TimeoutSemanticsTest(unittest.TestCase):
         self.assertEqual(row["trigger_rate"], 1.0)
         self.assertEqual(row["triggers"], 1)
         self.assertTrue(row["pass"])
+
+
+class RealNameCreditTest(unittest.TestCase):
+    """AM-17-1 / S-005: the detector credits a real-name Skill invocation
+    whose skill name equals the probe skill's name (global-install shadowing
+    makes real-name triggering the workspace norm), and does not credit a
+    foreign skill - not even one whose name contains the probe name.
+
+    Defect caught: E1's live run - probes genuinely invoked
+    Skill {"skill": "bot-wall"} against the globally installed skill but
+    measured no_trigger because only the staged uuid command was credited.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.tmp_path = Path(self.tmp.name)
+        self.stub = _write_stub(self.tmp_path / "stub_probe.py", STUB_BEHAVIORS)
+
+    def test_real_name_skill_invocation_credits_trigger(self):
+        proc = _run_fork_cli(self.tmp_path, self.stub,
+                             ["REALSKILL via global install"], timeout=10)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = json.loads(proc.stdout)
+        row = out["results"][0]
+        self.assertEqual(row["outcomes"], ["trigger"])
+        self.assertEqual(row["trigger_rate"], 1.0)
+        self.assertEqual(row["triggers"], 1)
+        self.assertTrue(row["pass"])
+        self.assertIn("real-name", proc.stderr,
+                      "credit-mechanism diagnostic missing from stderr")
+
+    def test_foreign_skill_invocation_is_not_credited(self):
+        # "demo-pro" is a foreign skill whose name superstrings the probe
+        # name "demo": substring credit would wrongly pass this probe.
+        proc = _run_fork_cli(self.tmp_path, self.stub,
+                             ["FOREIGN skill called demo-pro"], timeout=10)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = json.loads(proc.stdout)
+        row = out["results"][0]
+        self.assertEqual(row["outcomes"], ["no_trigger"])
+        self.assertEqual(row["trigger_rate"], 0.0)
+        self.assertEqual(row["triggers"], 0)
+        self.assertFalse(row["pass"])
+        self.assertNotIn("credited", proc.stderr)
+
+
+class EnvSanitizationTest(unittest.TestCase):
+    """AM-17-1b (spec Constraints): the fork sanitizes the probe environment
+    itself, so a run launched from an agent session - which exports provider
+    overrides - needs no out-of-band env setup.
+
+    Defect caught: E1 T5 run-1 invalidity - ANTHROPIC_BASE_URL /
+    ANTHROPIC_AUTH_TOKEN / ANTHROPIC_DEFAULT_*_MODEL leaked from the agent
+    session into the probes and pointed the nested CLI at a different
+    backend, invalidating the measurement.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.tmp_path = Path(self.tmp.name)
+        self.evidence_dir = self.tmp_path / "evidence"
+        self.evidence_dir.mkdir()
+        self.stub = _write_stub(self.tmp_path / "stub_probe.py", STUB_PROBE)
+
+    def test_fork_strips_provider_overrides_from_probe_env(self):
+        leak = {
+            "ANTHROPIC_BASE_URL": "http://leak.invalid/api",
+            "ANTHROPIC_AUTH_TOKEN": "leak-token",
+            "ANTHROPIC_DEFAULT_SONNET_MODEL": "leak-model",
+            "CLAUDECODE": "1",
+            "SENTINEL_KEEP": "kept",
+        }
+        proc = _run_fork_cli(self.tmp_path, self.stub, ["env probe"],
+                             evidence_dir=self.evidence_dir, extra_env=leak)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        records = [json.loads(p.read_text())
+                   for p in sorted(self.evidence_dir.glob("probe.*.json"))]
+        self.assertEqual(len(records), 1)
+        seen = records[0]["env_seen"]
+        self.assertIsNone(seen["ANTHROPIC_BASE_URL"],
+                          "fork must strip ANTHROPIC_BASE_URL from probes")
+        self.assertIsNone(seen["ANTHROPIC_AUTH_TOKEN"],
+                          "fork must strip ANTHROPIC_AUTH_TOKEN from probes")
+        self.assertIsNone(seen["CLAUDECODE"])
+        self.assertEqual(records[0]["env_default_prefix"], [],
+                         "fork must strip ANTHROPIC_DEFAULT_* model overrides")
+        self.assertEqual(seen["DISABLE_INTERLEAVED_THINKING"], "1")
+        self.assertEqual(seen["SENTINEL_KEEP"], "kept",
+                         "sanitization must not strip unrelated env")
 
 
 if __name__ == "__main__":

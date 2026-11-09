@@ -176,3 +176,95 @@
 ## Initialization
 
 - **initialization_complete: 2026-11-09** — branch/worktree/base recorded, pre-existing dirtiness snapshot taken (clean), constraints persisted from brief, authorization revision 1 + responsibility map recorded. Full Spec/Plan reads begin after this point. Resume instruction if interrupted: re-verify HEAD is on `backlog/17-eval-harness-isolation` with clean tree (allowing this file dirty), re-check tuple blobs at `fe4e1e0`, then resume from the latest phase marker in this doc.
+
+---
+
+# Epoch E2 — amended contract AM-17-1 (section appended 2026-11-09; E1 history above immutable)
+
+## E2 Metadata
+
+- **lineage:** rpw17 | **epoch:** E2 | **invocation:** orchestrated (Backlog-Overseer run 2026-11-09, fallback substrate — no wake link; final report is the result channel)
+- **escalation principal:** orchestrator (backlog-overseer) — never ask the end-user mid-run; terminal blocked/handoff reports only.
+- **state:** `running` | **pipeline phase:** `phase5_task_loop` (T7 green; T8 next)
+- **repo/worktree:** `/Users/bala/Sites/repoprompt-workflows` main checkout (worktree-binding UNAVAILABLE per brief — RPCE primary-root-only; same substrate posture as E1)
+- **branch:** `backlog/17-eval-harness-isolation` (verified `git rev-parse --abbrev-ref HEAD`) | **HEAD at init:** `9bcc88e` (= contract_commit = implementation_base_sha) | **base_sha:** `07e1715` (ancestor of HEAD, verified)
+- **issue:** moonray/repoprompt-workflows#17 — status/labels NEVER touched (overseer-owned)
+- **Spec:** `docs/spec/eval-harness-isolation.md` — blob `7bcd1624` (brief; verified = blob at 9bcc88e = worktree hash-object)
+- **Plan:** `docs/plans/eval-harness-isolation.md` — blob `b82be196` (brief; verified = blob at 9bcc88e = worktree hash-object; E2 tasks T7/T8 prepended)
+- **tuple_key:** `rpw17:ehi@9bcc88e` | **contract_commit:** `9bcc88e` | **implementation_base_sha:** `9bcc88e`
+- **predecessor_handoff:** E1 record in this doc (impl commits 248262e..24b9c8a; S-005 Diverged root cause = global-install shadowing; run-1 invalidity = agent-env leak; run-2 needed manual env clean — both are what AM-17-1/AM-17-1b fix)
+- **maintenance_outcome:** amended_contract (AM-17-1 committed as 9bcc88e, is HEAD) → E2 re-enters readiness on the amended tuple
+- **authorization:** revision 1 (DEFAULTS: local-only, evidence-only). git_scope: branch `backlog/17-eval-harness-isolation` only; contract_maintenance: workflow-only; contract_publication_scope: with-issue-only; doc_edits: false (progress/conformance of this issue are the work); issue_scope: rpw#17 E2 only; stop: false.
+- **responsibility:** preparation done(overseer, AM-17-1) · deterministic_readiness done(overseer) · independent_readiness **loop** · implementation_evidence **loop** · publication/landing/status_close/replacement/cleanup **overseer**. Stop at `merge_ready`.
+- **pre-existing dirtiness at init:** NONE — `git status --porcelain=v1` empty at HEAD 9bcc88e.
+- **oracle status:** up 3/3; degraded_ok: false.
+- **oracle budgets (E2):** no escalation/orchestrator-role consults needed per brief. `rpw17:ehi@9bcc88e:readiness` — 0/1 verdict, 0/2 attempts (persisted before transport). Lineage accounting carried from E1 (orchestrated ceiling 2 verdicts/4 attempts): E1 spent 1 verdict/2 attempts (readiness); E1's final review was an explore child, not oracle. E2 plan: 1 readiness oracle verdict (≤2 attempts) + final review via read-only explore child (E1 precedent) — stays within the lineage ceiling. Live-run probes ≤6 model-backed calls TOTAL for E2 incl. retry (spec-bounded eval class, NOT oracle transport).
+- **amendments in force:** AM-17-1 (divergence 3 — real-name `Skill` basename credit) and AM-17-1b (fork-owned probe-env sanitization) — already ratified into spec blob `7bcd1624`; NOT re-derived here. Declined with reason (overseer scope guard): crashed-probe semantics P2 stays documented-not-implemented (vendored-preserved behavior; needs its own amendment).
+- **constraints (persisted from E2 brief):** repo hard rules — no AI-attribution lines in commits; minimalism; conformance matrix update required (S-005 + G4 rows + provenance divergence list must reflect divergence 3); vendored tree stays byte-identical; no new credentials; no upstream filing; do NOT touch issue status/labels; stop at merge_ready. Scope guard: implement ONLY T7+T8 — do not widen to crashed-probe semantics P2 (documented, vendored-preserved, declined with reason). toolchain: python3 stdlib unittest; stub streams only in unit tests (NO model calls in tests); ONE bounded live re-run ≤6 probes total incl. retry, launched with NO out-of-band env setup — the fork's own sanitization must carry it.
+- **process note (disclosed):** full Spec/Plan reads occurred in the same tool batch as the E1-record read, slightly ahead of this initialization write. No write, oracle call, test, or gate decision preceded this record; the tree was and remained clean until this append. Ordering slip noted for the record.
+
+## E2 Delegation capability matrix (unchanged substrate, re-recorded 2026-11-09)
+
+- **read-only exploration/analysis (incl. independent review): AVAILABLE** — `agent_explore` read-only children in fresh sessions.
+- **oracle consultation: AVAILABLE** — `ask_oracle` (E1 evidence: 3/3 lanes).
+- **edit-capable implementation/test-authoring delegation: UNAVAILABLE** (structural — no edit-capable sub-agent tool exists on this substrate; E1 context exception #1).
+- **Fallback posture:** E1's recorded posture (lane performs edits in-session under all remaining gates — red→green→review→refactor — with independent review via read-only explore children and oracle for classification) was disclosed to the overseer in E1's final report; the overseer then re-issued run-to-completion with `implementation_evidence: loop` for E2 on the same substrate — read as ratification. Recorded as E2 context exception #1 (inherited, re-ratified).
+- Serialized single-flight: tasks T7 → T8 strictly sequential (T8 consumes the probe budget; no parallel lanes).
+
+- **initialization_complete (E2): 2026-11-09.** Resume instruction: re-verify branch `backlog/17-eval-harness-isolation`, HEAD ≥ 9bcc88e, tree clean except this file; re-check spec/plan blobs vs `7bcd1624`/`b82be196`; resume from the latest E2 phase marker below.
+
+## E2 Phase 2 — Readiness (deterministic gate, amended tuple `rpw17:ehi@9bcc88e`)
+
+- **Verdict: PASS (implementable).** Evidence per check:
+  - Spec (blob `7bcd1624`, 57 lines): AM-17-1 + AM-17-1b constraint bullets present and concrete; S-005 amended (positives count staged-command OR real-name `Skill` triggers; retry policy unchanged; "Epoch E2 verification budget: at most 6 further model-backed probes"); scenario IDs S-001…S-005 stable with observable Then outcomes; no Open Questions section.
+  - Plan (blob `b82be196`, 39 lines): E2 tasks T7/T8 prepended above E1 history; T7 marked first-safe; expected files, test strategy (stub streams, no model calls), validation commands, task↔scenario table, risks/rollback, toolchain all present; no spec↔plan contradiction (T7 wording matches the two amendment bullets; T8 = live re-run + conformance update).
+  - Minor wording staleness (recorded, NOT a blocker): S-003's Then still reads "both divergence points" (pre-amendment text); the amended Constraints bullet + E2 brief require the provenance divergence list to reflect divergence 3 — the AM-17-1 bullet governs; T7 adds DIVERGENCE 3/3b header markers and extends the marker unit test. No behavior-interpretation ambiguity.
+  - Repo ground truth: fork present (`run_eval.py` 395 ln, `test_run_eval.py` 264 ln, baseline suite **7/7 OK** re-run this epoch); T8 eval set recovered verbatim at `/tmp/rpw17-eval2.vTPiTx/eval-set.json` (3 should-trigger queries); live agent-session leak set observed now: `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_DEFAULT_{SONNET,OPUS,HAIJU}_MODEL`, `CLAUDECODE` (+ `CLAUDE_CODE_*` harness vars, not provider overrides) — matches T5's recorded leak set; `bot-wall` SKILL.md `name: bot-wall` equals the real invocation name; global `~/.claude/skills/bot-wall` symlink present (the live real-name mechanism).
+- **Implementation interpretation (recorded for review):** (a) divergence 3 credits by **exact equality** of the parsed Skill-input `skill` field against the probe skill name — substring matching would over-credit foreign skills whose names contain the probe name (negative test uses a superstring name); (b) AM-17-1b strip set = named minimum (`ANTHROPIC_BASE_URL`, `CLAUDECODE`) + T5-observed provider overrides (`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_DEFAULT_*` prefix) — the amendment's class is "provider-override variables observed in agent sessions (at minimum …)"; (c) additive stderr-only credit diagnostic (staged vs real-name, keyed by clean_name) at the trigger-decision sites — zero schema change, satisfies the closeout contract's per-probe credit attribution without widening the output schema.
+- **scenario_to_test_map (E2 additions):** AM-17-1 real-name credit → unit/core (stub stream: REALTRIGGER credits positive; FOREIGN superstring-name stays no_trigger); AM-17-1b sanitization → unit/core (stub evidence records the probe env: strip-set absent + `DISABLE_INTERLEAVED_THINKING=1`, with leak vars injected into the fork's parent env); S-005 live proof → T8 bounded live run (≤6 probes, NO out-of-band env); S-003 → marker-test extension (DIVERGENCE 3 + 3b); S-001/S-002 → non-regression via full suite.
+- **task_to_scenario_map:** T7→S-005 (AM-17-1/AM-17-1b clauses) + S-003 (divergence markers) + S-001/S-002 (non-regression); T8→S-005 (live proof) + S-003 (conformance divergence list) + closeout (matrix S-005/G4 rows).
+- **Bidirectional coverage: complete** — S-001…S-004 covered by E1 tasks (ledger closed) with E2 non-regression guard (suite); S-005 covered by T7+T8; both E2 tasks trace to ≥1 scenario.
+- **first_safe_task: T7** (fork-local detector + env change + unit tests; vendored tree untouched; consumes zero probe budget).
+
+### E2 Oracle budget keys (persisted before transport)
+
+- `rpw17:ehi@9bcc88e:readiness` — 1 substantive verdict, ≤2 attempts. Routing: default configured oracle group via `ask_oracle` mode `review` (Review & Refine role); NO lane model override (E1 routing defect: opus lane-override rejected as unavailable). Lineage after this transport: 2/2 verdicts, 3/4 attempts (E1 spent 1 verdict/2 attempts). Final E2 review planned via read-only explore child (E1 precedent), not oracle — stays at ceiling.
+
+### E2 Oracle readiness verdict — transport complete (2026-11-09)
+
+- `rpw17:ehi@9bcc88e:readiness`: **verdicts 1/1 spent, attempts 1/2** (single transport; default 3-lane group, no model override — E1 routing lesson applied). Lineage: 2/2 verdicts, 3/4 attempts. No further oracle transports this epoch; final review = read-only explore child.
+- **Verdict: implementable · blocking_gaps: [] · first_safe_task: T7 — 3/3 lanes unanimous** (gpt-6.1-sol-high · claude-opus-5-5 · gpt-6-astra-medium).
+- Reconciliation (every material inventory item):
+  - `accepted` (3/3): implementable; T7 first-safe; credit by **exact equality, not substring**; strip set = named minimum + observed overrides; stderr diagnostic schema-safe; E2 budget clause "6 further probes" governs (3 + ≤3 retry; retry ONLY on 0 positives AND ≥1 timeout); crashed-probe out of scope; AM-17-1 governs S-003's stale "both divergence points" wording.
+  - `accepted` (lane 2): compare on COMPLETE tool input (content_block_stop / assistant fallback), never partial delta chunks; do NOT strip unobserved auth vars (ANTHROPIC_API_KEY / OAUTH tokens) — explicit minimal set kept; env test additionally asserts an unrelated sentinel var SURVIVES; T8 stderr evidence captured per-invocation to fresh files with the fork's own exit status (no tee/tail pipeline status); DIVERGENCE 3 markers + marker-test extension land in T7.
+  - `accepted-with-narrowing` (lane 2): normalize the Skill-input value to its basename before comparison — implemented narrowly as path-basename (`rsplit("/", 1)[-1]`), the only form the spec text and this workspace's stream evidence (plain `bot-wall`) support; lane 2's broader `plugin:`-namespace stripping declined as speculative (minimalism; unobserved). Probe-name side: `skill_name` from SKILL.md frontmatter via `parse_skill_md` (equals dir basename for bot-wall).
+  - `accepted` (lane 2, durably recorded): real-name credit measures the INSTALLED skill's description — valid for S-005 (staged candidate == current bot-wall description); confounds description-optimization loops where they differ → one-sentence caveat in the fork's DIVERGENCE 3 header.
+  - `accepted` (lane 3): diagnostics print no env values (clean_name + mechanism only).
+- **Phase 2 complete: GO.**
+
+## E2 Phase 3 — Preflight
+
+- Branch/HEAD unchanged (`9bcc88e`); dirtiness: only this progress doc (owned exemption). **Implement mode authorized** — no pre-existing or unrelated dirty paths.
+- Toolchain (E1 resolution re-verified): repo root `/Users/bala/Sites/repoprompt-workflows`; python3 3.15.1; stdlib unittest; suite `python3 -m unittest discover -s scripts/skill-creator-eval -p 'test_*.py'` from repo root — baseline **7/7 OK** re-run this epoch. Oracles: vendored-path `git diff`; grep.
+- Live-run preconditions verified: `bot-wall` SKILL.md `name: bot-wall` (== real invocation name); global `~/.claude/skills/bot-wall` symlink present; T8 eval set verbatim at `/tmp/rpw17-eval2.vTPiTx/eval-set.json`.
+- Probe-budget ledger (E2 ceiling 6): **0/6 spent.**
+- Review-plan decision: task-level review folded into ONE final full-diff review (`9bcc88e..HEAD`) via read-only explore child after T8 (E1 precedent; small single-purpose diff) — recorded here per Phase 5.7 deferral rule.
+
+## E2 Task ledger
+
+| ID | Task | Scenarios | Files | Mode | Status | Evidence |
+|---|---|---|---|---|---|---|
+| T7 | divergence 3 real-name Skill credit + AM-17-1b probe-env sanitization + unit tests | S-005 (AM-17-1/1b clauses) + S-003 (markers) | fork `run_eval.py` + `test_run_eval.py` | implement | **done** | red 3 failures for the right reasons → green `Ran 10 tests in 8.641s / OK`; vendored diff oracle 0 lines; markers grep-verified (below) |
+| T8 | live re-run + conformance update | S-005 + S-003 | fork unmodified, conformance matrix, progress | implement/live | pending | — |
+
+### T7 — detail (2026-11-09)
+
+- **Red (verified for the right reason):** `Ran 10 tests ... FAILED (failures=3)` — (a) real-name credit: `['no_trigger'] != ['trigger']` (E1's live defect reproduced at the stub seam, stream shape from E1's captured artifact); (b) env sanitization: probe env retained `ANTHROPIC_BASE_URL='http://leak.invalid/api'` with the leak injected into the fork's PARENT env; (c) marker test: DIVERGENCE 3/3b header entries absent. `test_foreign_skill_invocation_is_not_credited` green in red (guard test, as designed).
+- **Red incident (disclosed, fixed before green):** first red attempt used query marker "REALTRIGGER" — it contains "TRIGGER", so the stub took the staged-command branch and the outcome asserts passed MASKED (failure surfaced only at the stderr-diagnostic assert). Renamed "REALSKILL" with a collision note in the stub; re-red confirmed the outcome-level failure. Lesson: stub branch markers must not substring-collide.
+- **Green:** `Ran 10 tests in 8.641s / OK` (full discover suite). Oracles: vendored `git diff HEAD -- .agents/skills/.anthropic-skills-skill-creator/` → **0 lines**; DIVERGENCE 3/3b markers grep-verified at header lines 20/30 and code sites 84/93/117/121/186/197/273/280/294.
+- **Change summary:** fork — header gains DIVERGENCE 3 (incl. installed-description measurement caveat, oracle lane-2 ruling) + DIVERGENCE 3b; `_skill_basename`/`_real_name_skill_hit` (exact basename equality on COMPLETE inputs only, never partial delta chunks); credit order at stream block-stop: staged uuid → real-name → no_trigger; same credit added to the assistant fallback; stderr-only `_credit_trigger` diagnostic (additive, no schema change); probe env strip set `_ENV_STRIP_EXACT = {ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, CLAUDECODE}` + `ANTHROPIC_DEFAULT_` prefix (explicit observed-only list; normal auth like ANTHROPIC_API_KEY deliberately kept); `DISABLE_INTERLEAVED_THINKING=1` unchanged.
+- **Tests:** +`RealNameCreditTest` (2: real-name credits; foreign superstring name "demo-pro" does not), +`EnvSanitizationTest` (1: strip-set absent + DIT=1 + SENTINEL_KEEP survives), marker test extended + renamed `..._and_all_divergences`, `STUB_PROBE` records probe-env strip-watch + sentinel, `STUB_BEHAVIORS` gains REALSKILL/FOREIGN branches, `_run_fork_cli` gains `extra_env`.
+- **test-quality gate (skill applied):** each test names a plausible defect (E1 live miscredit / substring over-credit / T5 run-1 leak / stale provenance list); exact observable outcomes; entrypoint layer via the fork's stub seam; oracles derived from the captured live stream + recorded env leak (not symmetric invented fixtures); red-verified against known-bad code; deterministic and model-call-free (seam assertion + PATH guard); sentinel-survives assert guards over-stripping; 10/10 in the repo-required discover suite (not targeted-only). Coverage intentionally omitted: assistant-fallback credit arm — unreachable in live streams (stream events return first), no reachable defect to name.
+- **Refactor pass:** skipped with rationale — change is minimal and single-purpose; no behavior-preserving cleanup worth the churn.
+- **Review:** folded into final full-diff review (Phase 3 decision). Probe budget: 0/6 spent in T7.
+
