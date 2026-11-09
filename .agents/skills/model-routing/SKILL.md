@@ -17,7 +17,7 @@ Canonical as of 2026-12-12 (user-ratified architecture 2026-11-18; last re-evalu
 
 Invariants:
 
-- **Lane economy.** Default to a single lane; spend the full oracle group only where disagreement between lanes is the value. A no-override `ask_oracle` consults the whole group (~N× premium tokens); pass the `model` override for one lane.
+- **Lane economy.** Lane count is a roster property, not a call parameter: on a new conversation, every `ask_oracle` consult runs every lane configured in `models.*` — the `model` override swaps lane 1's primary model only (new conversation only; rejected on continuation) and never reduces the count. Make the economy decision when proposing the roster: reserve multi-lane rosters for consultations where disagreement between lanes is the value. (Live-verified 2026-11-09, #19. Clearing the roster for a true single lane is a global change affecting every consult — untested inference.)
 - **Cache-first economics.** Cached-input price, not nominal input price, is the primary cost criterion for the Context & Discovery role.
 - **Cross-family review.** The Review & Refine model comes from a different model family than the Context & Discovery model.
 - **Bounded escalation.** Escalate only the specific stuck sub-task — never re-run the whole task on a stronger model — and record what was escalated and why.
@@ -31,12 +31,12 @@ Route by consultation type, not by mode name:
 - **Generation** — drafting from a source request, deep-plan production, discovery synthesis → Context & Discovery.
 - **Stuck twice on the same sub-task** → Escalation, at the repeat threshold the calling workflow already defines.
 
-Lane count by consultation shape (the token lever — a full-group fanout multiplies premium cost N×):
+Lane lead by consultation shape (the override picks who leads lane 1, not how many lanes answer — a full-group fanout multiplies premium cost N× regardless):
 
-- **Single lane** (pass the role's model via `ask_oracle`'s `model` override): routine review passes, hook-nudged standard-depth reviews, spec cross-checks, readiness/clarity verdicts — one cross-family opinion suffices.
-- **Full group** (no override): contested P0 findings and tie-breaks where lanes may disagree, escalation cross-checks, deep-review lanes, and any consultation whose whole point is independent disagreement.
+- **Lead-lane override** (pass a settings-shaped id via `ask_oracle`'s `model` override, new conversation only): swaps lane 1's primary — the lead lane — to the named model; the other configured lanes still answer, at the same N-lane cost. Fits routine review passes, hook-nudged standard-depth reviews, spec cross-checks, readiness/clarity verdicts — whenever you want a specific model, e.g. the cross-family Review & Refine pick, leading the consult.
+- **Full group** (no override): contested P0 findings and tie-breaks where lanes may disagree, escalation cross-checks, deep-review lanes, and any consultation whose whole point is independent disagreement. This is also what every consult runs today — the override changes who leads lane 1, not how many lanes answer (#19).
 
-RPCE wiring: `models.planning_model` mirrors Context & Discovery; `models.additional_oracle_models` carries the Review & Escalation picks; `ask_oracle`'s model override takes the specific model id. Workflows and skills reference roles, not model names, so a re-evaluation rewrites this one table and no call sites.
+RPCE wiring: `models.planning_model` mirrors Context & Discovery; `models.additional_oracle_models` carries the Review & Escalation picks; on a new conversation only (rejected on continuation), `ask_oracle`'s model override takes a provider-qualified settings-shaped id — the raw-value form stored in `models.*` (live-verified 2026-11-09, #19, for ids present in `models.*`: `claude_code__claude-opus-5-5:medium` accepted, visibly swapping lane 1's primary to Claude Opus 5.5; `codex_custom_gpt-6.1-sol-high` accepted — lane 1's default, so application vs ignore is indistinguishable in that row; unconfigured compound ids untested) — and it rejects bare catalog ids (`claude-opus-5-5`, `gpt-6.1-sol-high`) with `Oracle lane 1 uses unavailable model '<Display Name>'` even when the group serves them. Workflows and skills reference roles, not model names, so a re-evaluation rewrites this one table and no call sites.
 
 ## Detect and suggest
 
