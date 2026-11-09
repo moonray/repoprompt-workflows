@@ -4,6 +4,13 @@ Derived from `docs/spec/eval-harness-isolation.md` (blob recorded at contract co
 
 ## Ordered tasks
 
+### Epoch E2 (AM-17-1, prepended by principal 2026-11-09)
+
+- **T7 (first-safe, E2) — divergence 3 + env sanitization + tests.** In the fork: detector credits real-name `Skill` invocations whose basename equals the probe skill's basename (in addition to staged uuid command); fork-owned probe-env sanitization (strip `ANTHROPIC_BASE_URL`, `CLAUDECODE`; set `DISABLE_INTERLEAVED_THINKING=1`). Unit tests (stub streams, no model calls): real-name Skill call credits positive; foreign-skill Skill call does not; env sanitization observable at the stub seam.
+- **T8 (E2) — live re-run + conformance update.** Same 3-probe bot-wall set, fork unmodified, NO out-of-band env setup. Pass = ≥2/3 positives (staged or real-name credited), 0 timeouts. Retry policy unchanged, ceiling 6 further probes. Update conformance matrix (S-005 + G4 rows; provenance header divergence list), commit, report.
+
+### Epoch E1 (original)
+
 - **T1 (first-safe) — carried fork with provenance (S-003).** Copy `run_eval.py` (and, per the T4 audit, `run_loop.py` if defective) from the vendored tree (base 8e9ef74) to an rpw-owned path — `scripts/skill-creator-eval/` — with a provenance header naming base commit + both divergence points. No behavior change yet; vendored tree untouched.
 - **T2 — isolation divergence (S-001).** In the fork: per-probe `mkdtemp` project root, stage only the probe's own command file under `<tmp>/.claude/commands/`, launch with `cwd=<tmp>`. Unit tests (stub probe, no model calls): two concurrent probes' staged roots are disjoint; each root contains exactly one command file; the probe env carries `DISABLE_INTERLEAVED_THINKING=1`; default timeout ≥150s.
 - **T3 — timeout semantics divergence (S-002).** In the fork: per-probe `outcome ∈ {trigger, no_trigger, timeout}`; denominator = completed probes only; summary `timeouts` count; all-timeout run → nonzero exit + diagnostic naming the thinking-timeout cause. Unit tests with a stub runner that only stalls: outcome is `timeout`, rate excludes it, all-timeout exits nonzero. Keep schema additive (existing fields unchanged).

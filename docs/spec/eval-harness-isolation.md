@@ -22,6 +22,8 @@ The vendored skill-creator trigger-eval harness (`.agents/skills/.anthropic-skil
 
 ## Constraints
 - The carried fork lives at an rpw-owned path with a provenance header naming the vendored base commit (8e9ef74) and the two divergence points.
+- **AM-17-1 (2026-11-09, principal amendment after E1):** Divergence 3 — the detector credits a real-name `Skill` invocation whose skill basename equals the probe skill's basename, in addition to the staged uuid-suffixed command (global-install shadowing: install.sh symlinks rpw skills into `~/.claude/skills/`, so real-name triggering is the workspace norm).
+- **AM-17-1b:** the fork sanitizes the probe environment itself — strips provider-override variables observed in agent sessions (at minimum `ANTHROPIC_BASE_URL`, `CLAUDECODE`) and sets `DISABLE_INTERLEAVED_THINKING=1` — so no verification run needs any out-of-band env setup.
 - The vendored tree stays byte-identical (diff oracle over the whole vendored path).
 - Live verification is bounded: at most 6 model-backed probes total including any retry, using the workspace's existing CLI/model setup — no new credentials, no API keys, no third-party accounts.
 - Unit tests must not make model calls: isolation/staging/env/timeout-semantics logic is tested with the process layer faked (heredoc scripts, stub runners). Timeouts excluded from the trigger-rate denominator; a run where every probe times out exits nonzero with a diagnostic naming the thinking-timeout cause.
@@ -52,4 +54,4 @@ The vendored skill-creator trigger-eval harness (`.agents/skills/.anthropic-skil
 ### S-005: Live discrimination run (bounded)
 - **Given** the carried fork, unmodified, and a 3-probe should-trigger set derived from the current bot-wall skill description
 - **When** the run executes via the workspace's existing CLI setup
-- **Then** the recorded result shows ≥2 of 3 positives with 0 timeouts and no manual patching; if the first run yields 0 positives with ≥1 timeout, exactly one full retry is allowed; a second such failure fails the scenario (no further retries)
+- **Then** the recorded result shows ≥2 of 3 positives with 0 timeouts and no manual patching or out-of-band env setup; positives count both staged-command triggers and real-name `Skill` triggers of the probe skill (AM-17-1); if the first run yields 0 positives with ≥1 timeout, exactly one full retry is allowed; a second such failure fails the scenario (no further retries). Epoch E2 verification budget: at most 6 further model-backed probes including any retry.
