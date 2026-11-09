@@ -10,6 +10,7 @@ Run: python3 -m unittest discover -s scripts/skill-creator-eval -p 'test_*.py'
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -186,7 +187,10 @@ class IsolationTest(unittest.TestCase):
             [sys.executable, str(FORK), "--help"],
             capture_output=True, text=True, cwd=REPO_ROOT, timeout=60)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("default: 150", proc.stdout)
+        m = re.search(r"--timeout[^\n]*?\(default: (\d+)\)", proc.stdout)
+        self.assertIsNotNone(m, f"no --timeout default shown in help:\n{proc.stdout}")
+        self.assertGreaterEqual(int(m.group(1)), 150,
+                                "fork default timeout must be >=150s (S-002)")
 
 
 class TimeoutSemanticsTest(unittest.TestCase):

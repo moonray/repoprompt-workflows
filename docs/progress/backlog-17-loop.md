@@ -108,12 +108,55 @@
 | T2 | isolation divergence (mkdtemp roots, own command file, cwd, env, timeout default) | S-001 (+S-002 env/timeout clauses) | fork `run_eval.py` + tests | implement | **done** | red: 2 FAILED (no seam/isolation) → green: `Ran 4 tests ... OK` (0.8s); evidence: disjoint mkdtemp roots, 1 command file each, `DISABLE_INTERLEAVED_THINKING=1`, generated `--help` default 150; vendored diff oracle empty |
 | T3 | timeout semantics (outcome tri-state, denominator, summary timeouts, all-timeout nonzero + diagnostic) | S-002 | fork + tests | implement | **done** | red: 2 KeyError 'outcomes' + 1 exit-code FAIL → green: `Ran 7 tests ... OK` (7.6s); grep ground-truth verified 7 DIVERGENCE-2 markers, no stale bool returns |
 | T4 | entrypoint audit (run_loop.py defective? used?) | S-004 | read-only | verify/audit | **done** | evidence recorded pre-T1 (T4 section above): run_loop shares both defects, NOT workspace-used → left unserved per S-004 "unused here" arm |
-| T5 | live discrimination run (3 probes, ≤6 calls) | S-005 | fork unmodified | implement/live | **in_progress** | invocation pinned: `--runs-per-query 1 --timeout 150 --num-workers 3` |
-| T6 | verification + conformance + closeout | all | `docs/spec/eval-harness-isolation.conformance.md`, progress | verify | pending | — |
+| T5 | live discrimination run (3 probes, ≤6 calls) | S-005 | fork unmodified | implement/live | **done — scenario FAILED as measured; root cause diagnosed (see T5 section)** | 6/6 eval probes spent |
+| T6 | verification + conformance + closeout | all | `docs/spec/eval-harness-isolation.conformance.md`, progress | verify | **done** | suite 7/7 OK verbatim; vendored diff oracle empty; provenance/schema greps hit; independent review (explore session 1C244ED6): no P0/P1, 2×P2 (1 fixed w/ green rerun, 1 documented); matrix written; spec-index edit deferred (doc_edits:false) |
+
+## T5 — live discrimination run (S-005) — verbatim evidence
+
+**Invocation (both runs):** `python3 scripts/skill-creator-eval/run_eval.py --eval-set <3-query should-trigger set derived from current bot-wall description> --skill-path .agents/skills/bot-wall --runs-per-query 1 --timeout 150 --num-workers 3 --verbose` — fork unmodified; probes via existing `claude` CLI (2.1.318).
+
+**Run 1 (INVALID Given — disclosed, not an attempt):** inherited agent-session env leaked into probes (`ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_DEFAULT_*_MODEL=glm-5.3*`; fork strips only `CLAUDECODE`). Outcomes: 3× `no_trigger`, timeouts 0, exit 0, 14.6s. Artifacts: `/tmp/rpw17-eval.zODmzp/`.
+
+**Run 2 (valid Given — agent env stripped from the invoking environment; fork untouched):** outcomes 3× `no_trigger`, `trigger_rate` 0.0 each, timeouts 0, summary `{"total":3,"passed":0,"failed":3,"timeouts":0}`, exit 0, 7.3s. Artifacts: `/tmp/rpw17-eval2.vTPiTx/`. Queries (all should_trigger=true): (a) python requests.get 403 Access Denied but browser fine; (b) page shows CAPTCHA/Enable-JavaScript to curl but renders in browser; (c) curl hitting Cloudflare 'Just a moment…' bot check.
+
+**Retry policy:** NOT triggered — precondition is 0 positives AND ≥1 timeout; both runs had 0 timeouts. No retry run. Eval-probe budget: 3 (invalid-Given) + 3 (valid) = **6/6 at ceiling**.
+
+**Diagnosis (stream-level evidence, manual probe replication):** the model DOES trigger — it calls `Skill` with input `{"skill": "bot-wall"}`, the REAL skill name, because `~/.claude/skills/bot-wall` is a global user-scope symlink (rpw install.sh, 2026-10-10) that the nested claude CLI loads regardless of the probe's isolated cwd. The vendored detector only credits the staged uuid'd command (`bot-wall-skill-<uuid>` in `clean_name in accumulated_json`), so genuine real-name triggers measure as `no_trigger`. The fork performed exactly as specced (S-001/S-002 both held: isolated roots, timeout labeling); the miss is a THIRD defect class — **global-install shadowing** — outside the two ratified divergences. Captured stream artifact: `tool-results/bnp02qylv.txt` (2 tool_use blocks; accumulated input `{"skill": "bot-wall"}`; 2 user/tool-result events).
+
+**Decision:** S-005 fails as measured (0/3 < 2/3 required). Root cause + fix options (a third fork divergence accepting real-name Skill calls when skill basename matches, or eval-time user-scope skill isolation — both need a spec amendment) recorded for the orchestrator; NOT implemented unilaterally (minimalism; amendments=[]). Conformance records S-005 as Diverged, unaccepted — requires Backlog preauthorization per closeout gate.
+
+### Probe / model-call accounting (full disclosure)
+
+| Class | Calls | Notes |
+|---|---|---|
+| Eval probes (run 1, invalid Given) | 3 | env-leak execution, disclosed above |
+| Eval probes (run 2, valid) | 3 | S-005 measurement of record |
+| Accidental: T2 red run | 2 | header-text precondition matched before seam existed; real `claude -p` launched; killed at 20s; hardened after |
+| Accidental: `claude config list` diagnostic | 1 | not a real subcommand in 2.1.318 — fell through to a model turn |
+| Diagnostic: manual probe replication | 1 | stream capture proving the `Skill {"skill": "bot-wall"}` mechanism |
+| **Total model-backed calls this issue** | **10** | eval-class ceiling 6/6 respected; 4 accidental/diagnostic calls disclosed for the record |
 
 ## Review and escape ledger
 
-(empty)
+- **Final full-diff review** (explore child 1C244ED6, fresh session, read-only; diff fe4e1e0..HEAD -- scripts/): files inspected = fork (full), tests (full), vendored original cross-check, spec, package layout, eval-viewer trigger_rate grep. **No P0/P1.** Independently reran suite: 7/7 OK.
+  - `P2 | scripts/skill-creator-eval/test_run_eval.py | default-timeout test pins exact 150, not the >=150 floor | S-002` → **fixed**: regex-extract `(default: N)`, assert N>=150; suite green after (7/7, 7.6s). Finding closed on fresh behavior (assertion now derives the value) + validation.
+  - `P2 | scripts/skill-creator-eval/run_eval.py | crashed probes recorded as no_trigger and enter the completed denominator (vendored-preserved behavior) | S-002-adjacent` → **documented, not fixed**: the spec's ratified outcome enum is tri-state; crash-aware semantics (4th outcome / crash denominator exclusion / all-crash nonzero exit) would change ratified measurement semantics and output schema — needs an amendment. Recorded in conformance Notes; follow-up candidate with the S-005 amendment decision.
+
+## Amendment ledger
+
+- amendments = [] (authorization revision 1 carried; none issued during the run). The two candidate amendments for the principal (S-005 fix path; crash-outcome semantics) are REPORTED, not applied.
+
+## Validation and resume log (closeout)
+
+- Suite (verbatim, final): `python3 /Users/bala/Sites/repoprompt-workflows/scripts/skill-creator-eval/test_run_eval.py` → `Ran 7 tests in 7.648s / OK` (also independently rerun by reviewer: 7/7 OK).
+- Oracles (final): vendored `git diff HEAD -- .agents/skills/.anthropic-skills-skill-creator/` → 0 lines; `git status --porcelain` on path → empty; provenance grep (8e9ef74 + both divergence markers) → 9 hits; schema grep (`"outcomes"`, `"timeouts"`, `"timeout" if timed_out`) → present (lines 230/301/302/307/318/382).
+- Live run evidence: T5 section above (artifacts /tmp/rpw17-eval.zODmzp, /tmp/rpw17-eval2.vTPiTx, stream capture tool-results/bnp02qylv.txt).
+- Conformance matrix: `docs/spec/eval-harness-isolation.conformance.md` — status `blocked_unaccepted` (single Diverged item S-005/G4 pending principal decision).
+- Documentation drift audit: repo grep for run_eval outside the issue's spec/plan/progress → none; scripts/ has no README (fork self-documents via header); CLAUDE.md/AGENTS.md unaffected. `document`-skill dry-run equivalent: no proposals.
+- Spec-index row update: **deferred** (doc_edits:false; proposal in conformance Notes).
+- Test-quality checklist applied to all 7 tests (defect named per test in docstrings; exact observable outcomes; entrypoint layer; consolidated; deterministic; model-call-proof guards).
+- Implementation commits: 248262e (T1) · 6d9cf14 (T2) · fc733ff (T3/T4) · final closeout commit (T5 evidence, P2-1 test fix, conformance, this doc).
+- **state: `merge_ready`** — Lane stops here per orchestrated responsibility. Resume instruction: nothing in-flight; if the principal amends (S-005 fix path or crash semantics), a NEW epoch re-enters readiness on the amended contract.
 
 ## Validation and resume log
 
@@ -127,6 +170,8 @@
 
 1. **Accidental model calls during T2 red (2 claude -p probes).** The red-run precondition matched `SKILL_EVAL_CLAUDE_BIN` in fork *text* — the provenance header already names the seam — so the fork launched and invoked the real `claude` CLI (2 probes, killed by the 20s test timeout; staging files cleaned by the fork's finally-unlink; verified no leftovers in `~/.claude/commands`). Hardened: (a) PATH stripped to `/usr/bin:/bin` + tmpdir so a seam-less fork cannot resolve `claude` at all; (b) precondition now matches the code expression `os.environ.get("SKILL_EVAL_CLAUDE_BIN"`. Post-fix red is model-call-free (0.27s run). **Budget disclosure: 2 unintended model-backed calls (not T5 probes); T5 still bounded 3+retry≤6. Flagged for overseer in final report.**
 2. **apply_edits partial apply (batch of 12).** Tool reported 12/12 applied but the `import shutil/tempfile` edit did not persist; caught by the behavioral test (`Warning: query failed: name 'tempfile' is not defined` in pool children) — py_compile could not catch a missing import. Fixed with a single re-edit; verified against ground truth by grep. Lesson confirmed (rpce-tool-gotchas): re-verify batch edits behaviorally/by grep, not by tool acknowledgement.
+
+2b. **apply_edits partial apply #2 (progress-doc ledger).** The T2-done ledger edit reported applied but inserted new rows while leaving the replaced rows in place (duplicate T2/T3 rows); the tool's state then diverged from disk and later edits to that file failed with `ownershipLost` (2 attempts). Repaired and subsequently maintained via shell edits (python exact-replace + read-back); incident #2's lesson (verify batch edits against ground truth) applies to progress docs too.
 
 ## Initialization
 
