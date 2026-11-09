@@ -171,3 +171,7 @@ No table rewrite, no as-of bump (no re-evaluation trigger fired — roster match
 ## Amendment ledger
 
 (empty; amendments=[] in brief)
+
+## Overseer corrections (post-verify, 2026-11-09)
+
+- T4's "no index file exists in docs/spec/" is incorrect: `docs/spec/README.md` exists and carries the #19 row (added at contract commit a8df5a5, verified `:9` post-verify by the overseer). Net effect unchanged — row status `active` was already accurate; no update was warranted. — Backlog-Overseer run 2026-11-09, two-beat verify
