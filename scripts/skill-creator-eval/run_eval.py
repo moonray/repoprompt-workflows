@@ -69,8 +69,13 @@ def run_single_query(
     skill_description: str,
     timeout: int,
     model: str | None = None,
-) -> bool:
-    """Run a single query and return whether the skill was triggered.
+) -> str:
+    """Run a single query and return the outcome string.
+
+    DIVERGENCE 2 (timeout semantics): returns "trigger" | "no_trigger" |
+    "timeout" — the vendored base returned a bool, so a probe that spent the
+    whole timeout emitting thinking tokens was indistinguishable from a
+    genuine no-trigger.
 
     Creates a command file in .claude/commands/ so it appears in Claude's
     available_skills list, then runs `claude -p` with the raw query.
@@ -138,6 +143,7 @@ def run_single_query(
         # Track state for stream event detection
         pending_tool_name = None
         accumulated_json = ""
+        timed_out = False
 
         try:
             while time.time() - start_time < timeout:
@@ -180,20 +186,20 @@ def run_single_query(
                                     pending_tool_name = tool_name
                                     accumulated_json = ""
                                 else:
-                                    return False
+                                    return "no_trigger"
 
                         elif se_type == "content_block_delta" and pending_tool_name:
                             delta = se.get("delta", {})
                             if delta.get("type") == "input_json_delta":
                                 accumulated_json += delta.get("partial_json", "")
                                 if clean_name in accumulated_json:
-                                    return True
+                                    return "trigger"
 
                         elif se_type in ("content_block_stop", "message_stop"):
                             if pending_tool_name:
-                                return clean_name in accumulated_json
+                                return "trigger" if clean_name in accumulated_json else "no_trigger"
                             if se_type == "message_stop":
-                                return False
+                                return "no_trigger"
 
                     # Fallback: full assistant message
                     elif event.get("type") == "assistant":
@@ -207,17 +213,21 @@ def run_single_query(
                                 triggered = True
                             elif tool_name == "Read" and clean_name in tool_input.get("file_path", ""):
                                 triggered = True
-                            return triggered
+                            return "trigger" if triggered else "no_trigger"
 
                     elif event.get("type") == "result":
-                        return triggered
+                        return "trigger" if triggered else "no_trigger"
+            else:
+                # DIVERGENCE 2: the deadline expired without a terminal event.
+                timed_out = True
         finally:
             # Clean up process on any exit path (return, exception, timeout)
             if process.poll() is None:
                 process.kill()
                 process.wait()
 
-        return triggered
+        # DIVERGENCE 2: a timed-out probe is a timeout, never a no-trigger.
+        return "timeout" if timed_out else ("trigger" if triggered else "no_trigger")
     finally:
         # DIVERGENCE 1 (isolation): remove the whole private root; the
         # vendored base unlinked only the single command file.
@@ -251,7 +261,7 @@ def run_eval(
                 )
                 future_to_info[future] = (item, run_idx)
 
-        query_triggers: dict[str, list[bool]] = {}
+        query_triggers: dict[str, list[str]] = {}
         query_items: dict[str, dict] = {}
         for future in as_completed(future_to_info):
             item, _ = future_to_info[future]
@@ -263,27 +273,38 @@ def run_eval(
                 query_triggers[query].append(future.result())
             except Exception as e:
                 print(f"Warning: query failed: {e}", file=sys.stderr)
-                query_triggers[query].append(False)
+                # a crashed probe did not trigger (S-002 keeps outcomes tri-state)
+                query_triggers[query].append("no_trigger")
 
     for query, triggers in query_triggers.items():
         item = query_items[query]
-        trigger_rate = sum(triggers) / len(triggers)
         should_trigger = item["should_trigger"]
-        if should_trigger:
-            did_pass = trigger_rate >= trigger_threshold
+        # DIVERGENCE 2 (timeout semantics): denominator counts completed
+        # probes only; a query whose every probe timed out has an undefined
+        # rate (null) and fails conservatively.
+        timeouts = sum(1 for t in triggers if t == "timeout")
+        hits = sum(1 for t in triggers if t == "trigger")
+        completed = len(triggers) - timeouts
+        if completed:
+            trigger_rate = hits / completed
+            did_pass = (trigger_rate >= trigger_threshold) if should_trigger else (trigger_rate < trigger_threshold)
         else:
-            did_pass = trigger_rate < trigger_threshold
+            trigger_rate = None
+            did_pass = False
         results.append({
             "query": query,
             "should_trigger": should_trigger,
             "trigger_rate": trigger_rate,
-            "triggers": sum(triggers),
+            "triggers": hits,
             "runs": len(triggers),
             "pass": did_pass,
+            "outcomes": triggers,
+            "timeouts": timeouts,
         })
 
     passed = sum(1 for r in results if r["pass"])
     total = len(results)
+    total_timeouts = sum(r["timeouts"] for r in results)
 
     return {
         "skill_name": skill_name,
@@ -293,6 +314,8 @@ def run_eval(
             "total": total,
             "passed": passed,
             "failed": total - passed,
+            # DIVERGENCE 2 (additive schema): timeout probe count.
+            "timeouts": total_timeouts,
         },
     }
 
@@ -351,6 +374,21 @@ def main():
             print(f"  [{status}] rate={rate_str} expected={r['should_trigger']}: {r['query'][:70]}", file=sys.stderr)
 
     print(json.dumps(output, indent=2))
+
+    # DIVERGENCE 2 (timeout semantics): an all-timeout run is a failed
+    # measurement, not a zero-trigger result — exit nonzero with a
+    # diagnostic naming the thinking-timeout cause (spec S-002).
+    probes_run = sum(r["runs"] for r in output["results"])
+    if probes_run and output["summary"]["timeouts"] == probes_run:
+        print(
+            f"Error: all {probes_run} probes timed out - no trigger "
+            "measurement was taken. A thinking-heavy model can spend the "
+            "whole per-query timeout emitting thinking tokens without any "
+            "tool_use; raise --timeout and keep DISABLE_INTERLEAVED_THINKING=1 "
+            "(this fork sets it by default).",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 if __name__ == "__main__":

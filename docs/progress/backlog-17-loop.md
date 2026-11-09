@@ -106,11 +106,9 @@
 |---|---|---|---|---|---|---|
 | T1 | carried fork + provenance header | S-003 | `scripts/skill-creator-eval/` | implement | **done** | red: 2 tests FAILED (fork absent) → green: `Ran 2 tests ... OK`; fork = vendored bytes + header + glue only (assembly fidelity assert passed); vendored diff oracle empty |
 | T2 | isolation divergence (mkdtemp roots, own command file, cwd, env, timeout default) | S-001 (+S-002 env/timeout clauses) | fork `run_eval.py` + tests | implement | **done** | red: 2 FAILED (no seam/isolation) → green: `Ran 4 tests ... OK` (0.8s); evidence: disjoint mkdtemp roots, 1 command file each, `DISABLE_INTERLEAVED_THINKING=1`, generated `--help` default 150; vendored diff oracle empty |
-| T3 | timeout semantics (outcome tri-state, denominator, summary timeouts, all-timeout nonzero + diagnostic) | S-002 | fork + tests | implement | **in_progress** | — |
-| T2 | isolation divergence (mkdtemp roots, own command file, cwd, env, timeout default) | S-001 (+S-002 env/timeout clauses) | fork `run_eval.py` + tests | implement | pending | — |
-| T3 | timeout semantics (outcome tri-state, denominator, summary timeouts, all-timeout nonzero + diagnostic) | S-002 | fork + tests | implement | pending | — |
-| T4 | entrypoint audit (run_loop.py defective? used?) | S-004 | read-only | verify/audit | pending | — |
-| T5 | live discrimination run (3 probes, ≤6 calls) | S-005 | fork unmodified | implement/live | pending | — |
+| T3 | timeout semantics (outcome tri-state, denominator, summary timeouts, all-timeout nonzero + diagnostic) | S-002 | fork + tests | implement | **done** | red: 2 KeyError 'outcomes' + 1 exit-code FAIL → green: `Ran 7 tests ... OK` (7.6s); grep ground-truth verified 7 DIVERGENCE-2 markers, no stale bool returns |
+| T4 | entrypoint audit (run_loop.py defective? used?) | S-004 | read-only | verify/audit | **done** | evidence recorded pre-T1 (T4 section above): run_loop shares both defects, NOT workspace-used → left unserved per S-004 "unused here" arm |
+| T5 | live discrimination run (3 probes, ≤6 calls) | S-005 | fork unmodified | implement/live | **in_progress** | invocation pinned: `--runs-per-query 1 --timeout 150 --num-workers 3` |
 | T6 | verification + conformance + closeout | all | `docs/spec/eval-harness-isolation.conformance.md`, progress | verify | pending | — |
 
 ## Review and escape ledger
