@@ -322,7 +322,7 @@ for ev, entries in expected.items():
         matches = [e for e in lst if isinstance(e, dict) and e.get("matcher", "*") == want.get("matcher", "*")]
         entry = matches[0] if matches else None
         if entry is None:
-            entry = {"matcher": want["matcher"], "hooks": []}; lst.append(entry)
+            entry = {"matcher": want.get("matcher", "*"), "hooks": []}; lst.append(entry)
         hh = entry.setdefault("hooks", [])
         if not isinstance(hh, list): hh = []; entry["hooks"] = hh
         for h in want["hooks"]:
