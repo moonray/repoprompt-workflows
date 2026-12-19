@@ -68,9 +68,12 @@ function nudge(ctx) {
 
 const CHROME_TOOL_RE = /chrome[-_.]devtools/i
 
-// Push-class bash commands gated on red CI (parity with the Claude/Codex wiring).
-// Mirrors GIT_PUSH_RE/DEPLOY_RE in ci-push-gate.py — the script re-checks precisely.
-const BASH_PUSH_RE = /\bgit\s+(?:-{1,2}[\w=-]+(?:\s+\S+)?\s+)*push\b|\bgh\s+(?:workflow\s+run|release\s+(?:create|publish))\b/
+// Push-class bash commands routed to ci-push-gate (parity with the Claude/Codex
+// wiring). Deliberately PERMISSIVE: the python script holds the precise gate
+// (quote-scrubbed regex, dry-run, -C/refspec/-R target fidelity) and exits
+// fast on non-matches — a structural prefilter here would drift from it and
+// wrongly drop forms like `git -C "path with spaces" push`.
+const BASH_PUSH_RE = /\bpush\b|\bworkflow\s+run\b|\brelease\s+(?:create|publish)\b/
 
 export default Plugin.define({
   id: "repoprompt-hooks",

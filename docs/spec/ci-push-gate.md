@@ -8,64 +8,68 @@ status: implemented
 
 ## Problem
 
-Agents push to repos with GitHub Actions, the session ends before CI's asynchronous result exists, and the failure is never observed. Subsequent sessions keep landing work (and triggering deploys) on a red branch. Separately, deploy workflows that do not gate on CI ship while CI is red — that half is fixed in repo config (`needs:` / `workflow_run`), not here; this hook owns the agent-facing loop.
+Agents push to repos with GitHub Actions, the session ends before CI's asynchronous result exists, and the failure is never observed. Subsequent sessions keep landing work (and triggering deploys) on a red branch. Separately, deploy workflows that do not gate on CI ship while CI is red — that half is fixed in repo config (`needs:` / `workflow_run` + validated-sha pinning), not here; this hook owns the agent-facing loop.
 
 ## Goals
 
-1. Detect push-class shell acts (`git push`, `gh workflow run`, `gh release create|publish`) in PreToolUse and PostToolUse Bash events — and nothing else (`docker push`, `git log push`, ordinary commands must not fire).
-2. Skip repos without `.github/workflows` **before any network call**.
-3. On a push attempt, deny (once per session + repo + remote head sha) when the branch's remote head has a failed CI run, naming the failing workflows, the repo, and the inspect command; allow the retry as an explicit attestation (a fix push lands on the same red remote head and must not deadlock).
-4. Allow silently on green, pending, or unknown (a run that has not started is never a reason to block).
-5. Record each successful push as a pending (repo, branch, sha); resolve pendings at the next gate fire — a resolved failure blocks that push, a resolved success is consumed, and pendings that never see a run expire (24h / 5 tries).
-6. Cost contract: one `gh run list` per push attempt at most, verdicts cached per (repo, sha) with a TTL, nothing on a timer.
-7. Fail open on every error (no gh, no network, no origin, bad JSON, detached HEAD).
+1. Detect push-class shell acts (`git push`, `gh workflow run`, `gh release create|publish`) in executable command position — quote-scrubbed so prose (`echo 'git push'`, commit messages) never fires; `--dry-run` never fires; `docker push` / `git log push` never fire.
+2. Check the target the COMMAND acts on, never the ambient checkout: `git -C <path>` retargets the repo; a refspec naming another branch, `gh … -R <other-repo>`, or `gh … --ref <other-branch>` fails open (no verdict is better than a wrong-repo verdict).
+3. Skip repos without `.github/workflows` **before any network call**.
+4. On a push attempt, deny (once per session + repo + red sha) when the branch's remote head — resolved authoritatively via `ls-remote` — has a failed CI run, naming the failing workflows, the repo, and the inspect command; allow the retry as an explicit attestation (a fix push lands on the same red remote head and must not deadlock). A missing session identity fails open (no marker is possible → no attestation path → never a hard block).
+5. Surface a previously recorded pending that resolved **failure** even when the remote head has since moved past it — a red CI result must reach the agent, not be silently consumed.
+6. Verdict rules: a **completed** failure decides even while sibling workflows still run; only the **newest** run per workflow counts (a green re-run supersedes an old failure); green/pending/unknown allow silently; an inconclusive refresh **invalidates** an expired cache entry rather than reusing it.
+7. Record each successful `git push` as a pending (repo, branch, sha); resolve pendings at the next gate fire **on that branch** — other-branch pendings are neither resolved nor charged tries; terminal resolutions (success or failure) consume the pending; pendings that never see a run expire (24h / 5 tries).
+8. Cost contract: one `gh run list` per push attempt at most, verdicts cached per (repo, sha) with a TTL, nothing on a timer.
+9. Fail open on every error (no gh, no network, no origin, bad JSON, detached HEAD, ambiguous target, missing session).
 
 ## Non-Goals
 
 - Hard-blocking pushes (a fix push must pass; the deny is a forced read, the retry an attestation).
 - Watching a run to completion in-turn (deferred resolution by design — no polling).
-- Gating deploys (repo-config layer: `needs:`/`workflow_run` in the deploy workflows).
+- Gating deploys (repo-config layer: `needs:`/`workflow_run` + validated-sha pinning in the deploy workflows).
 - Fetching logs (the reason names the command; the agent runs it if it needs detail).
+- `gh pr merge` (the merge commit is created remotely; the merge path's red-CI handling is Backlog E1, not this hook).
 
 ## Constraints
 
-- Wired `PreToolUse:Bash` (`…ci-push-gate.py gate`) and `PostToolUse:Bash` (`…ci-push-gate.py record`) — matchers are the coarse filter, the in-script regex is the precise gate.
-- State at `$CI_GATE_STATE` or `~/.local/state/ci-push-gate/state.json`; atomic writes; cache capped at 200 entries.
+- Wired `PreToolUse:Bash` (`…ci-push-gate.py gate`) and `PostToolUse:Bash` (`…ci-push-gate.py record`) — matchers are the coarse filter, the in-script classification is the precise gate; the opencode prefilter is deliberately permissive to avoid drift.
+- State at `$CI_GATE_STATE` or `~/.local/state/ci-push-gate/state.json`; read-modify-write serialized via a flock sidecar with the network fetch outside the lock (a slow gh call cannot erase a concurrent session's pending); cache capped at 200 entries.
+- `origin` is parsed from the raw configured URL (`git config remote.origin.url`), not `git remote get-url` — the latter applies `insteadOf` rewrites that can hide the github.com spelling.
 
 ## Scenarios
 
 ### Scenario: Push onto red remote head is denied once with evidence
 - **Given** a repo with `.github/workflows`, branch `main`, whose remote head sha has a completed run with conclusion `failure`
 - **When** a `git push` PreToolUse event arrives (new session)
-- **Then** the hook denies with a reason naming the branch@sha, repo, failing workflow(s), and a `gh run` inspect command
-
-### Scenario: Same-session retry attests; a new session re-arms
-- **Given** the deny above fired for (session, repo, sha)
-- **When** the same session retries the push
-- **Then** it is allowed silently — and a different session hitting the same red sha is denied again
+- **Then** the hook denies with a reason naming the branch@sha, repo, failing workflow(s), and a `gh run` inspect command; a same-session retry is allowed (attestation), a new session is denied again
 
 ### Scenario: Green / pending / unknown heads pass silently
-- **Given** the remote head's runs are all `success`, still running, or absent
+- **Given** the remote head's newest-per-workflow runs are all `success`, still running with no completed failure, or absent
 - **When** a push is attempted
 - **Then** no output, exit 0
 
-### Scenario: A successful push is recorded and resolved later
-- **Given** a push completed (PostToolUse) in a CI repo
-- **When** the next gate fire runs with the recorded sha's terminal result available
-- **Then** a failure denies that push and consumes the pending; a success passes and consumes it
+### Scenario: A completed failure decides while a sibling workflow still runs
+- **Given** the remote head's `lint` run completed `failure` while `e2e` is `in_progress`
+- **When** a push is attempted
+- **Then** the hook denies citing `lint`
 
-### Scenario: Pendings that never see a run expire
-- **Given** a recorded pending whose sha never gets a CI run (path-filtered workflow)
-- **When** it is older than 24h or has seen 5 resolution attempts
-- **Then** it is dropped from state
+### Scenario: A recorded pending that failed is surfaced even behind a newer green head
+- **Given** commit A was pushed and recorded, A's CI failed, and the remote head has since advanced to green B
+- **When** the next push is attempted
+- **Then** the hook denies citing A's failure (once; retry attests) and consumes the pending
 
-### Scenario: CI-less repos and non-push commands cost nothing
-- **Given** a repo without `.github/workflows`, or a Bash command that is not push-class
-- **When** the hook runs
-- **Then** exit 0 with no output and no gh invocation
+### Scenario: Command-target fidelity
+- **Given** a red repo R and a clean checkout elsewhere
+- **When** the command is `git -C <R> push` (gate R), `git push origin HEAD:release` (ambiguous → allow), `gh workflow run x -R owner/other` (foreign target → allow), `echo 'git push'` / `git push --dry-run` (not a push)
+- **Then** only the first is gated on R; the others exit 0 before any gh call
+
+### Scenario: Pendings resolve on their branch and expire
+- **Given** a recorded pending on `feature` and gate fires on `main`
+- **When** resolution runs
+- **Then** the feature pending is untouched (no try spent); a pending older than 24h or past 5 same-branch tries is dropped
 
 ### Scenario: Every failure mode fails open
-- **Given** gh missing/unauthorized, no network, no origin remote, malformed stdin, or a detached HEAD
+- **Given** gh missing/unauthorized, no network, no origin, malformed stdin, a detached HEAD, or a missing session identity
 - **When** the hook runs
 - **Then** exit 0 with no output — the gate never traps the agent
 
@@ -76,15 +80,15 @@ Agents push to repos with GitHub Actions, the session ends before CI's asynchron
 | Input | Required | Description |
 |---|:---:|---|
 | argv[1] | no | `gate` (default) or `record`. |
-| `tool_input.command` | yes | Bash command; must match the push-class regex. |
-| `cwd` | yes | Repo location (git root resolved from it). |
-| `session_id` | for retry logic | Keys the once-per-red attestation marker. |
+| `tool_input.command` | yes | Bash command; must classify as push-class in executable position. |
+| `cwd` | yes | Repo location (`-C` in the command retargets it). |
+| `session_id` | for retry logic | Keys the once-per-red attestation marker; absent → fail open. |
 
 ### Hook Output
 
 | Caller | Output |
 |---|---|
-| gate, red head | `decision: block` + `hookSpecificOutput.permissionDecision: deny` + reason (workflows, repo, inspect command, attestation clause). |
+| gate, red head or surfaced red pending | `decision: block` + `hookSpecificOutput.permissionDecision: deny` + reason (workflows, repo, inspect command, attestation clause). |
 | otherwise | no output; exit 0. |
 
 ## Open Questions
