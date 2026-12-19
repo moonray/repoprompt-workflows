@@ -20,6 +20,7 @@
 | G7 pendings: branch-scoped resolution, terminal consumption, expiry | Conformed | `apply_resolution()` mutate; tests "pendings on another branch…", "a resolved-green pending is consumed…", "stale pendings… dropped" |
 | G8 one gh call per push attempt, TTL cache | Conformed | `missing` set + `CACHE_TTL` in `resolve_and_fetch()`; test "green verdict is cached…" |
 | G9 fail open on every error | Conformed | try/except in `main()`, None paths; tests "gh unavailable…", "malformed stdin…", "detached HEAD…" |
+| G10 repo-declared preflight denies first broken outgoing push | Conformed | `preflight_config()`/`preflight_check()` called from `gate()`'s green path (push kind only); tests "repo-declared preflight denies…", "passing preflight, no outgoing commits…" |
 | Scenario: push onto red denied once | Conformed | `gate()` + marker |
 | Scenario: green/pending/unknown silent | Conformed | `verdict_for()` verdicts |
 | Scenario: failure while sibling runs | Conformed | completed-failure-first ordering |
@@ -27,13 +28,14 @@
 | Scenario: command-target fidelity | Conformed | `resolve_target()` branches |
 | Scenario: pendings resolve on their branch, expire | Conformed | branch-scoped `n` bump + age prune |
 | Scenario: fail-open family | Conformed | exceptions → exit 0 |
+| Scenario: repo-declared preflight | Conformed | `preflight_check()` deny-once + tail; skip conditions tested |
 | Surface: argv mode (gate/record) | Conformed | `main()` argv[1] default "gate"; record only for `kind == "push"` |
 | Surface: payload (command, cwd, session_id) | Conformed | `tool_input.command`, `payload.cwd`, `session_id` |
 | Surface: output (deny JSON / nothing) | Conformed | `deny()` shape mirrors chrome-gate; else no output |
 
 ## Coverage proof
 
-- **audited:** Goals 1–9 (incl. G4b/G4c); all 7 scenarios; Proposed Surface (argv, payload, output)
+- **audited:** Goals 1–10 (incl. G4b/G4c); all 8 scenarios; Proposed Surface (argv, payload, output, .ci-gate.json)
 - **unreconciled:** []
 
 ## Notes

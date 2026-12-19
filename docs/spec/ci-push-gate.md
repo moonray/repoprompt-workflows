@@ -21,6 +21,7 @@ Agents push to repos with GitHub Actions, the session ends before CI's asynchron
 7. Record each successful `git push` as a pending (repo, branch, sha); resolve pendings at the next gate fire **on that branch** — other-branch pendings are neither resolved nor charged tries; terminal resolutions (success or failure) consume the pending; pendings that never see a run expire (24h / 5 tries).
 8. Cost contract: one `gh run list` per push attempt at most, verdicts cached per (repo, sha) with a TTL, nothing on a timer.
 9. Fail open on every error (no gh, no network, no origin, bad JSON, detached HEAD, ambiguous target, missing session).
+10. Optional repo-declared **preflight** (`.ci-gate.json` at repo root: `{"preflight": <cmd>, "timeout": <s≤60>}`): when outgoing commits exist, run the repo's own fast gate before allowing a `git push`; a non-zero exit denies once with the output tail (retry attests). Origins: the indy "Fix flaky CI" session found 8 of 13 red runs were commits pushed onto GREEN main with no local lint/typecheck — remote verdicts cannot catch the FIRST broken push. Absent/malformed config, no outgoing commits, missing session, or deploy-class acts skip it.
 
 ## Non-Goals
 
@@ -68,6 +69,11 @@ Agents push to repos with GitHub Actions, the session ends before CI's asynchron
 - **When** resolution runs
 - **Then** the feature pending is untouched (no try spent); a pending older than 24h or past 5 same-branch tries is dropped
 
+### Scenario: Repo-declared preflight denies the first broken outgoing push
+- **Given** a green remote head, outgoing local commits, and `.ci-gate.json` with a failing `preflight`
+- **When** a `git push` is attempted
+- **Then** the hook denies once with the command's output tail; the retry attests. No config, no outgoing commits, or a deploy-class act → unchanged behavior
+
 ### Scenario: Every failure mode fails open
 - **Given** gh missing/unauthorized, no network, no origin, malformed stdin, a detached HEAD, or a missing session identity
 - **When** the hook runs
@@ -83,6 +89,7 @@ Agents push to repos with GitHub Actions, the session ends before CI's asynchron
 | `tool_input.command` | yes | Bash command; must classify as push-class in executable position. |
 | `cwd` | yes | Repo location (`-C` in the command retargets it). |
 | `session_id` | for retry logic | Keys the once-per-red attestation marker; absent → fail open. |
+| `.ci-gate.json` (repo root) | no | `{"preflight": cmd, "timeout": s}` — optional local gate for outgoing pushes. |
 
 ### Hook Output
 

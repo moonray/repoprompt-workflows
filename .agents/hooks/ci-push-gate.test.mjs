@@ -340,3 +340,35 @@ test("gh workflow run is gated; -C, refspec, and -R ambiguity fails open", () =>
   assert.equal(hook(fx, pushCmd(fx.repo, "git -C " + fx.repo + " push origin main"),
     { ...fake, session: fx.session + "-c" }).decision, "block");
 });
+
+test("repo-declared preflight denies a broken OUTGOING push once; retry attests", () => {
+  // Defect this guards (born from the indy "Fix flaky CI" session, 2026-12-19):
+  // 8 of 13 red runs were commits pushed onto GREEN main with no local gate
+  // run — remote-CI verdicts cannot catch the FIRST broken push. The repo's
+  // own fast checks (.ci-gate.json preflight) can.
+  const fx = fixture();
+  writeFileSync(path.join(fx.repo, ".ci-gate.json"), JSON.stringify({ preflight: "echo boom >&2; exit 7" }));
+  sh("echo wip > g.txt && git add -A && git commit -qm wip", fx.repo); // outgoing commits now exist
+  const fake = { fakeOut: runsFile(fx, [RUN(fx.sha)]) }; // remote head GREEN
+  const out = hook(fx, pushCmd(fx.repo), fake);
+  assert.equal(out.decision, "block");
+  assert.match(out.hookSpecificOutput.permissionDecisionReason, /preflight FAILED/);
+  assert.match(out.hookSpecificOutput.permissionDecisionReason, /boom/);
+  assert.equal(hook(fx, pushCmd(fx.repo), fake), null, "attested retry proceeds");
+  assert.equal(hook(fx, pushCmd(fx.repo), { ...fake, session: fx.session + "-x" }).decision,
+    "block", "a fresh session is denied again");
+});
+
+test("passing preflight, no outgoing commits, and deploy-class acts skip the preflight", () => {
+  const fx = fixture();
+  writeFileSync(path.join(fx.repo, ".ci-gate.json"), JSON.stringify({ preflight: "exit 7" }));
+  const fake = { fakeOut: runsFile(fx, [RUN(fx.sha)]) };
+  // No outgoing commits (local == remote head): nothing to vet.
+  assert.equal(hook(fx, pushCmd(fx.repo), fake), null);
+  // Deploy-class acts are CI-verdict-gated only.
+  sh("echo wip > g.txt && git add -A && git commit -qm wip", fx.repo);
+  assert.equal(hook(fx, pushCmd(fx.repo, "gh workflow run deploy.yml"), fake), null);
+  // A passing preflight allows the outgoing push silently.
+  writeFileSync(path.join(fx.repo, ".ci-gate.json"), JSON.stringify({ preflight: "exit 0" }));
+  assert.equal(hook(fx, pushCmd(fx.repo), fake), null);
+});

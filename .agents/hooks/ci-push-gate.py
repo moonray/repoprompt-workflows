@@ -74,6 +74,7 @@ RED_CONCLUSIONS = {"failure", "timed_out", "startup_failure"}
 CACHE_TTL = 300          # seconds a fetched verdict answers re-checks
 PENDING_MAX_TRIES = 5
 PENDING_MAX_AGE = 24 * 3600
+PREFLIGHT_MAX_TIMEOUT = 60  # seconds a repo-declared local preflight may run
 STATE_DEFAULT = os.path.join(os.path.expanduser("~"), ".local", "state", "ci-push-gate", "state.json")
 DEBUG = os.environ.get("CI_GATE_DEBUG") == "1"
 
@@ -392,7 +393,65 @@ def apply_resolution(path, repo, branch, fresh, terminal, missing):
     update_state(path, mutate)
 
 
-def gate(payload, seg):
+def preflight_config(root):
+    """Optional repo-declared local gate (.ci-gate.json at repo root):
+    {"preflight": "npm run lint && npm run typecheck", "timeout": 60}.
+    Origins: the indy "Fix flaky CI" session (2026-12-19) found 8 of 13 red
+    runs were broken commits pushed onto GREEN main with no local gate run —
+    remote-CI verdicts cannot catch the FIRST broken push, only the repo's
+    own fast checks can. Absent/malformed config costs nothing."""
+    try:
+        with open(os.path.join(root, ".ci-gate.json")) as f:
+            cfg = json.load(f)
+        cmd = cfg.get("preflight")
+        if isinstance(cmd, str) and cmd.strip():
+            t = cfg.get("timeout", PREFLIGHT_MAX_TIMEOUT)
+            return cmd.strip(), max(5, min(int(t), PREFLIGHT_MAX_TIMEOUT))
+    except Exception:
+        pass
+    return None, None
+
+
+def preflight_check(payload, root, repo, remote_sha):
+    """Run the repo's preflight against outgoing commits; deny once on
+    failure with the output tail (retry attests — the check may itself be
+    flaky, and a fix push must not deadlock). No config, no session
+    identity, or no outgoing commits → silent allow."""
+    cmd, tmo = preflight_config(root)
+    if not cmd:
+        return 0
+    r = run(["git", "rev-parse", "HEAD"], cwd=root, timeout=10)
+    head = r.stdout.strip() if r.returncode == 0 else ""
+    if not head or head == remote_sha:
+        return 0  # nothing outgoing to vet
+    session = str(payload.get("session_id") or "")
+    if not session:
+        return 0
+    pr = run(["bash", "-c", cmd], cwd=root, timeout=tmo)
+    if pr.returncode == 0:
+        return 0
+    tail = "\n".join((pr.stdout + "\n" + pr.stderr).strip().splitlines()[-12:])
+    reason = (
+        f"ci-push-gate preflight FAILED locally: `{cmd}` — these commits repeat the "
+        "broken-mid-edit-push pattern that kept CI red (8 of 13 recent red runs on the "
+        "repo this mechanism was born from). Fix before pushing; a retry attests you "
+        f"have assessed the failure.\n--- last lines ---\n{tail}"
+    )
+    key = hashlib.sha1(f"{session}|{repo}|preflight|{head}".encode()).hexdigest()
+    marker = os.path.join(tempfile.gettempdir(), f"ci-push-gate-{key}")
+    try:
+        fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.write(fd, reason.encode())
+        os.close(fd)
+        return deny(reason)
+    except FileExistsError:
+        trace("preflight attested retry — allowing")
+    except Exception:
+        pass  # cannot establish once-only state — fail open
+    return 0
+
+
+def gate(payload, seg, kind="push"):
     ctx = repo_context(payload, "gate", seg)
     if not ctx:
         return 0
@@ -414,7 +473,7 @@ def gate(payload, seg):
             entry = fresh.get(f"{repo}@{sha}") or snapshot.get("cache", {}).get(f"{repo}@{sha}") or {}
             red_pendings.append((sha, entry.get("wf") or ["CI"]))
     if not red_here and not red_pendings:
-        return 0
+        return preflight_check(payload, root, repo, remote_sha) if kind == "push" else 0
     parts = []
     if red_here:
         entry = fresh.get(f"{repo}@{remote_sha}") or snapshot.get("cache", {}).get(f"{repo}@{remote_sha}") or {}
@@ -447,6 +506,8 @@ def gate(payload, seg):
         trace("attested retry — allowing")
     except Exception:
         pass  # cannot establish once-only state — fail open
+    if kind == "push":
+        return preflight_check(payload, root, repo, remote_sha)
     return 0
 
 
@@ -487,7 +548,7 @@ def main():
     try:
         if mode == "record":
             return record(payload, seg) if kind == "push" else 0  # only real pushes create pendings
-        return gate(payload, seg)
+        return gate(payload, seg, kind)
     except Exception as e:
         trace(f"fail-open: {e}")
         return 0
