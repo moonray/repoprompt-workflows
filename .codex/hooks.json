@@ -10,6 +10,16 @@
             "statusMessage": "chrome skill gate"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agents/hooks/ci-push-gate.py\" gate",
+            "statusMessage": "CI push gate"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -25,6 +35,11 @@
             "type": "command",
             "command": "python3 \"$(git rev-parse --show-toplevel)/.agents/hooks/doc-freshness-reminder.py\"",
             "statusMessage": "Doc-freshness close reminder"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agents/hooks/ci-push-gate.py\" record",
+            "statusMessage": "CI pending recorder"
           }
         ]
       },

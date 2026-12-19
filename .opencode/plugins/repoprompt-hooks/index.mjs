@@ -9,6 +9,8 @@
 // additionalContext injection, so reminder hooks surface as structured warn logs):
 //   spec-conformance-gate -> tool execute.after (write/edit): BLOCK via throw. [enforced]
 //   chrome-gate           -> tool execute.before (chrome-devtools tools): BLOCK via throw. [enforced, pre-call]
+//   ci-push-gate          -> tool execute.before (bash push-class): BLOCK via throw on red CI; [enforced, pre-call]
+//                          -> tool execute.after (bash): record push as CI-pending (silent, best-effort).
 //   spec-quality/spec-accuracy/doc-freshness/test-quality reminders
 //                         -> tool execute.after (bash + write/edit): log only. [best-effort]
 //   test-quality Stop gate -> session "experimental.idle": reactive warn only — opencode
@@ -45,9 +47,9 @@ function extractPath(input) {
   return ""
 }
 
-function runHook(script, payload, root) {
+function runHook(script, payload, root, args = []) {
   try {
-    const out = execFileSync("python3", [resolveScript(script, root)], {
+    const out = execFileSync("python3", [resolveScript(script, root), ...args], {
       input: JSON.stringify(payload),
       encoding: "utf8",
       timeout: 20000,
@@ -65,6 +67,10 @@ function nudge(ctx) {
 }
 
 const CHROME_TOOL_RE = /chrome[-_.]devtools/i
+
+// Push-class bash commands gated on red CI (parity with the Claude/Codex wiring).
+// Mirrors GIT_PUSH_RE/DEPLOY_RE in ci-push-gate.py — the script re-checks precisely.
+const BASH_PUSH_RE = /\bgit\s+(?:-{1,2}[\w=-]+(?:\s+\S+)?\s+)*push\b|\bgh\s+(?:workflow\s+run|release\s+(?:create|publish))\b/
 
 export default Plugin.define({
   id: "repoprompt-hooks",
@@ -86,18 +92,33 @@ export default Plugin.define({
 
     await ctx.tool.hook("execute.before", async (event) => {
       const tool = String(event.tool ?? "")
-      if (!CHROME_TOOL_RE.test(tool)) return
-      let name = tool
-      if (!/^mcp__chrome[-_]devtools__/.test(name)) name = `mcp__chrome-devtools__${name}`
-      const gate = runHook("chrome-gate.py", {
-        hook_event_name: "PreToolUse",
-        tool_name: name,
-        tool_input: event.input ?? {},
-        cwd: root(),
-      }, root())
-      if (gate && gate.decision === "block") {
-        // Throwing in execute.before blocks the call itself; the model sees the reason.
-        throw new Error(gate.reason)
+      if (CHROME_TOOL_RE.test(tool)) {
+        let name = tool
+        if (!/^mcp__chrome[-_]devtools__/.test(name)) name = `mcp__chrome-devtools__${name}`
+        const gate = runHook("chrome-gate.py", {
+          hook_event_name: "PreToolUse",
+          tool_name: name,
+          tool_input: event.input ?? {},
+          cwd: root(),
+        }, root())
+        if (gate && gate.decision === "block") {
+          // Throwing in execute.before blocks the call itself; the model sees the reason.
+          throw new Error(gate.reason)
+        }
+      }
+      // ci-push-gate: push-class bash commands gate on red CI. [enforced, pre-call]
+      if (/^(bash|shell)$/i.test(tool)) {
+        const command = String(event.input?.command ?? "")
+        if (BASH_PUSH_RE.test(command)) {
+          const gate = runHook("ci-push-gate.py", {
+            hook_event_name: "PreToolUse",
+            tool_name: "Bash",
+            tool_input: { command },
+            session_id: event.sessionID ?? event.session_id,
+            cwd: root(),
+          }, root(), ["gate"])
+          if (gate && gate.decision === "block") throw new Error(gate.reason)
+        }
       }
     })
 
@@ -132,6 +153,7 @@ export default Plugin.define({
         nudge(runHook("test-quality-reminder.py", payload, rootDir)?.hookSpecificOutput?.additionalContext)
         nudge(runHook("doc-freshness-reminder.py", payload, rootDir)?.hookSpecificOutput?.additionalContext)
         nudge(runHook("oracle-review-reminder.py", payload, rootDir)?.hookSpecificOutput?.additionalContext)
+        runHook("ci-push-gate.py", payload, rootDir, ["record"]) // CI pending — silent, no output contract
       } else if (isEdit) {
         const fp = extractPath(input)
         const payload = {

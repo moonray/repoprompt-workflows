@@ -11,6 +11,7 @@ Canonical hook scripts that enforce the rules in [`../rules/global.md`](../rules
 | `spec-conformance-gate.py` | gate (block) | PostToolUse:edit | Blocks closing a spec (frontmatter `status` set to a terminal value) that has no conformance matrix; directs to the `spec-conformance` skill. |
 | `delegation-reminder.py` | reminder | PostToolUse:delegation tools | Nudges independent verification when a delegated agent (`Task` / `TaskOutput` / `agent_run`) returns a report. |
 | `chrome-gate.py` | gate (one-shot deny) | PreToolUse:mcp__chrome-devtools__* | Denies the session's **first** chrome-devtools MCP tool call with a reason directing to the `chrome` skill (own-app UI excepted — proceed under user-testing); every later call in the session passes silently. Fails open — a broken gate never disables browsing. |
+| `ci-push-gate.py` | gate (one-shot deny) + recorder | PreToolUse:Bash, PostToolUse:Bash | On push-class commands (`git push`, `gh workflow run`, `gh release create/publish`) in repos with GitHub Actions: denies the FIRST push onto a red remote head with the failing workflows + inspect command in the reason (retry = attestation a fix is in flight — a fix push lands on the same red head and must not deadlock); records every push as CI-pending and resolves it at the next gate fire (red surfaces then — no polling, no timers). One `gh` call per push attempt, TTL-cached per (repo, sha); CI-less repos and non-push commands exit before any network call. Fails open. |
 | `model-roster-reminder.py` | reminder (detection-gated) | PostToolUse:mcp__RepoPromptCE__(app_settings\|agent_manage\|ask_oracle) | On roster/oracle tool calls, compares the `model-routing` skill's picks against the runtimes' available-model caches (`~/.codex/models_cache.json`, `~/.claude/cache/model-catalog/`); nudges ONLY when a pick is missing, a strictly newer provider generation exists, or (ask_oracle events) a lane in the just-run consultation's response reports `Failed`/`Error` — response-parsed, never probing, so every check costs zero premium tokens. Silent otherwise. Fails open. |
 | `doc-freshness-reminder.py` | reminder | PostToolUse:Bash\|edit | Nudges the `document`-skill drift audit when a tracked work item is closed — shell close shapes (`tw.py`/`$TW`/`issue.sh`/`close.sh`/`gh issue close`) or a file-backend frontmatter flip to `status: closed` — so doc freshness is part of closeout, not a later user prompt. Fails open. |
 | `oracle-review-reminder.py` | reminder (detection-gated, one-shot) | PostToolUse:Bash\|edit\|roster/oracle tools | At a successful `git commit`, nudges ONE oracle review pass when the session's change set is substantial (≥3 distinct non-doc files edited, or any `docs/spec`/`docs/plans/` write) and no `ask_oracle` call was observed — chat-mining showed ad-hoc sessions skip oracle unless a workflow gate forces it; this puts the trigger at the wrap-up moment. Registered on the roster/oracle matcher group but acts on `ask_oracle` names only (consult marker; any outcome counts — transport failure ≠ skip). Fails open. |
@@ -47,7 +48,7 @@ Link each script, then merge the registration block into `~/.claude/settings.jso
 ```bash
 REPO="$(pwd)"   # run from the repo root
 mkdir -p "$HOME/.claude/hooks"
-for s in test-quality-reminder spec-quality-reminder spec-accuracy-reminder spec-conformance-gate delegation-reminder chrome-gate model-roster-reminder doc-freshness-reminder oracle-review-reminder; do
+for s in test-quality-reminder spec-quality-reminder spec-accuracy-reminder spec-conformance-gate delegation-reminder chrome-gate ci-push-gate model-roster-reminder doc-freshness-reminder oracle-review-reminder; do
   ln -sfh "$REPO/.agents/hooks/$s.py" "$HOME/.claude/hooks/$s.py"
 done
 ```
@@ -58,12 +59,14 @@ Then ensure `~/.claude/settings.json` contains these registrations (merge into a
 {
   "hooks": {
     "PreToolUse": [
-      { "matcher": "^mcp__chrome-devtools__", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/chrome-gate.py\"" }] }
+      { "matcher": "^mcp__chrome-devtools__", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/chrome-gate.py\"" }] },
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/ci-push-gate.py\" gate" }] }
     ],
     "PostToolUse": [
       { "matcher": "Bash|Skill", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/test-quality-reminder.py\"" }] },
       { "matcher": "Bash", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/doc-freshness-reminder.py\"" }] },
       { "matcher": "Bash", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/oracle-review-reminder.py\"" }] },
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/ci-push-gate.py\" record" }] },
       { "matcher": "^(?:Edit|Write|MultiEdit|apply_edits|file_actions|mcp__RepoPromptCE__(?:apply_edits|file_actions))$", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/spec-quality-reminder.py\"" }] },
       { "matcher": "^(?:Edit|Write|MultiEdit|apply_edits|file_actions|mcp__RepoPromptCE__(?:apply_edits|file_actions))$", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/spec-accuracy-reminder.py\"" }] },
       { "matcher": "^(?:Edit|Write|MultiEdit|apply_edits|file_actions|mcp__RepoPromptCE__(?:apply_edits|file_actions))$", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/spec-conformance-gate.py\"" }] },
@@ -80,7 +83,7 @@ Then ensure `~/.claude/settings.json` contains these registrations (merge into a
 }
 ```
 
-To remove: delete those nine symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
+To remove: delete those ten symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
 
 ## Known limits
 

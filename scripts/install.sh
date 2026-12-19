@@ -157,6 +157,7 @@ regs = [
     {"event": "PostToolUse", "matcher": "Bash|Skill", "command": 'python3 "$HOME/.claude/hooks/test-quality-reminder.py"'},
     {"event": "PostToolUse", "matcher": "Bash",          "command": 'python3 "$HOME/.claude/hooks/doc-freshness-reminder.py"'},
     {"event": "PostToolUse", "matcher": "Bash",          "command": 'python3 "$HOME/.claude/hooks/oracle-review-reminder.py"'},
+    {"event": "PostToolUse", "matcher": "Bash",          "command": 'python3 "$HOME/.claude/hooks/ci-push-gate.py" record'},
     {"event": "PostToolUse", "matcher": _ANCHORED_EDIT,   "command": 'python3 "$HOME/.claude/hooks/spec-quality-reminder.py"'},
     {"event": "PostToolUse", "matcher": _ANCHORED_EDIT,   "command": 'python3 "$HOME/.claude/hooks/spec-accuracy-reminder.py"'},
     {"event": "PostToolUse", "matcher": _ANCHORED_EDIT,   "command": 'python3 "$HOME/.claude/hooks/doc-freshness-reminder.py"'},
@@ -167,6 +168,7 @@ regs = [
     {"event": "PostToolUse", "matcher": _ROSTER,           "command": 'python3 "$HOME/.claude/hooks/oracle-review-reminder.py"'},
     {"event": "Stop",        "matcher": "*",             "command": 'python3 "$HOME/.claude/hooks/test-quality-reminder.py"'},
     {"event": "PreToolUse", "matcher": "^mcp__chrome-devtools__", "command": 'python3 "$HOME/.claude/hooks/chrome-gate.py"'},
+    {"event": "PreToolUse", "matcher": "Bash",           "command": 'python3 "$HOME/.claude/hooks/ci-push-gate.py" gate'},
 ]
 path = os.environ["SETTINGS"]; dry = os.environ["DRY"] == "1"; uninst = os.environ["UNINSTALL"] == "1"
 def _hook_cmds(entry):
@@ -268,11 +270,13 @@ def hook(name, msg=None, env="", extra=None):
     if extra: h.update(extra)
     return h
 expected = {
-  "PreToolUse": [{"matcher": "^mcp__chrome[-_]devtools__", "hooks": [hook("chrome-gate.py", "chrome skill gate")]}],
+  "PreToolUse": [{"matcher": "^mcp__chrome[-_]devtools__", "hooks": [hook("chrome-gate.py", "chrome skill gate")]},
+                 {"matcher": "Bash", "hooks": [{"type": "command", "command": 'python3 "$HOME/.claude/hooks/ci-push-gate.py" gate', "statusMessage": "CI push gate"}]}],
   "PostToolUse": [
     {"matcher": "Bash", "hooks": [hook("test-quality-reminder.py", "Checking test run + vetting", env="TQ_HOOK_RUNTIME=codex "),
                                     hook("doc-freshness-reminder.py", "Doc-freshness close reminder"),
-                                    hook("oracle-review-reminder.py", "Oracle-review commit reminder")]},
+                                    hook("oracle-review-reminder.py", "Oracle-review commit reminder"),
+                                    {"type": "command", "command": 'python3 "$HOME/.claude/hooks/ci-push-gate.py" record', "statusMessage": "CI pending recorder"}]},
     {"matcher": "apply_patch|Edit|Write", "hooks": [hook("spec-quality-reminder.py", "Spec-quality reminder"),
                                                      hook("spec-accuracy-reminder.py", "Spec-accuracy drift reminder"),
                                                      hook("spec-conformance-gate.py", "Spec-conformance gate"),
