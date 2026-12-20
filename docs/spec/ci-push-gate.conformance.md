@@ -21,21 +21,25 @@
 | G8 one gh call per push attempt, TTL cache | Conformed | `missing` set + `CACHE_TTL` in `resolve_and_fetch()`; test "green verdict is cached…" |
 | G9 fail open on every error | Conformed | try/except in `main()`, None paths; tests "gh unavailable…", "malformed stdin…", "detached HEAD…" |
 | G10 repo-declared preflight denies first broken outgoing push | Conformed | `preflight_config()`/`preflight_check()` called from `gate()`'s green path (push kind only); tests "repo-declared preflight denies…", "passing preflight, no outgoing commits…" |
-| Scenario: push onto red denied once | Conformed | `gate()` + marker |
-| Scenario: green/pending/unknown silent | Conformed | `verdict_for()` verdicts |
-| Scenario: failure while sibling runs | Conformed | completed-failure-first ordering |
-| Scenario: red pending behind green head | Conformed | `red_pendings` surfacing |
-| Scenario: command-target fidelity | Conformed | `resolve_target()` branches |
-| Scenario: pendings resolve on their branch, expire | Conformed | branch-scoped `n` bump + age prune |
-| Scenario: fail-open family | Conformed | exceptions → exit 0 |
-| Scenario: repo-declared preflight | Conformed | `preflight_check()` deny-once + tail; skip conditions tested |
+| Scenario: push onto red denied once (S-001) | Conformed | `gate()` + marker |
+| Scenario: green/in-progress/unknown silent (S-002) | Conformed | `verdict_for()` verdicts |
+| Scenario: failure while sibling runs (S-003) | Conformed | completed-failure-first ordering |
+| Scenario: red recorded push behind green head (S-004) | Conformed | `red_pendings` surfacing |
+| Scenario: command-target fidelity (S-005) | Conformed | `resolve_target()` branches |
+| Scenario: recorded pushes resolve on their branch, expire (S-006) | Conformed | branch-scoped `n` bump + age prune |
+| Scenario: CI-less repo skipped before network (S-007) | Conformed | workflows check in `git_repo_for()`; test "repo without .github/workflows…" |
+| Scenario: green re-run supersedes old failure (S-008) | Conformed | newest-per-workflow dedupe in `verdict_for()`; test "a green re-run supersedes…" |
+| Scenario: inconclusive refresh invalidates expired verdict (S-009) | Conformed | `missing`-key pop in `apply_resolution()`; test "an expired red verdict is invalidated…" |
+| Scenario: TTL answers re-checks without a second call (S-010) | Conformed | `missing` set + `CACHE_TTL`; test "green verdict is cached…" |
+| Scenario: fail-open family (S-012) | Conformed | exceptions → exit 0 |
+| Scenario: repo-declared preflight (S-011) | Conformed | `preflight_check()` deny-once + tail; skip conditions tested |
 | Surface: argv mode (gate/record) | Conformed | `main()` argv[1] default "gate"; record only for `kind == "push"` |
 | Surface: payload (command, cwd, session_id) | Conformed | `tool_input.command`, `payload.cwd`, `session_id` |
 | Surface: output (deny JSON / nothing) | Conformed | `deny()` shape mirrors chrome-gate; else no output |
 
 ## Coverage proof
 
-- **audited:** Goals 1–10 (incl. G4b/G4c); all 8 scenarios; Proposed Surface (argv, payload, output, .ci-gate.json)
+- **audited:** Goals 1–10 (incl. G4b/G4c); all 12 scenarios (S-001–S-012); Proposed Surface (argv, payload, output, .ci-gate.json)
 - **unreconciled:** []
 
 ## Notes

@@ -33,48 +33,69 @@ Agents push to repos with GitHub Actions, the session ends before CI's asynchron
 
 ## Constraints
 
-- Wired `PreToolUse:Bash` (`…ci-push-gate.py gate`) and `PostToolUse:Bash` (`…ci-push-gate.py record`) — matchers are the coarse filter, the in-script classification is the precise gate; the opencode prefilter is deliberately permissive to avoid drift.
-- State at `$CI_GATE_STATE` or `~/.local/state/ci-push-gate/state.json`; read-modify-write serialized via a flock sidecar with the network fetch outside the lock (a slow gh call cannot erase a concurrent session's pending); cache capped at 200 entries.
-- `origin` is parsed from the raw configured URL (`git config remote.origin.url`), not `git remote get-url` — the latter applies `insteadOf` rewrites that can hide the github.com spelling.
+- Wired `PreToolUse:Bash` (`…ci-push-gate.py gate`) and `PostToolUse:Bash` (`…ci-push-gate.py record`) — matchers are the coarse filter, the in-script classification is the precise gate; downstream prefilter regexes are deliberately permissive to avoid drift.
+- State at `$CI_GATE_STATE` or `~/.local/state/ci-push-gate/state.json` (observable persisted surface). Concurrent sessions mutating state never erase each other's records, and a slow remote fetch never causes a lost update; cache is bounded (at most 200 entries).
+- Origin resolution is immune to URL-rewrite maps (`insteadOf`): the raw configured remote URL determines the owner/repo, so SSH↔HTTPS rewrites cannot silently disable the gate.
+- A missing session identity cannot produce a hard block (no attestation path exists — see S-012).
 
 ## Scenarios
 
-### Scenario: Push onto red remote head is denied once with evidence
+### Scenario: Push onto red remote head is denied once with evidence (S-001)
 - **Given** a repo with `.github/workflows`, branch `main`, whose remote head sha has a completed run with conclusion `failure`
 - **When** a `git push` PreToolUse event arrives (new session)
 - **Then** the hook denies with a reason naming the branch@sha, repo, failing workflow(s), and a `gh run` inspect command; a same-session retry is allowed (attestation), a new session is denied again
 
-### Scenario: Green / pending / unknown heads pass silently
-- **Given** the remote head's newest-per-workflow runs are all `success`, still running with no completed failure, or absent
+### Scenario: Green / pending / unknown heads pass silently (S-002)
+- **Given** the remote head's newest-per-workflow runs are all `success`, still running with no completed failure (in-progress verdict), or absent (unknown verdict)
 - **When** a push is attempted
 - **Then** no output, exit 0
 
-### Scenario: A completed failure decides while a sibling workflow still runs
+### Scenario: A completed failure decides while a sibling workflow still runs (S-003)
 - **Given** the remote head's `lint` run completed `failure` while `e2e` is `in_progress`
 - **When** a push is attempted
 - **Then** the hook denies citing `lint`
 
-### Scenario: A recorded pending that failed is surfaced even behind a newer green head
-- **Given** commit A was pushed and recorded, A's CI failed, and the remote head has since advanced to green B
+### Scenario: A recorded push that failed is surfaced even behind a newer green head (S-004)
+- **Given** commit A was pushed and recorded (a recorded push awaiting resolution), A's CI failed, and the remote head has since advanced to green B
 - **When** the next push is attempted
 - **Then** the hook denies citing A's failure (once; retry attests) and consumes the pending
 
-### Scenario: Command-target fidelity
+### Scenario: Command-target fidelity (S-005)
 - **Given** a red repo R and a clean checkout elsewhere
 - **When** the command is `git -C <R> push` (gate R), `git push origin HEAD:release` (ambiguous → allow), `gh workflow run x -R owner/other` (foreign target → allow), `echo 'git push'` / `git push --dry-run` (not a push)
 - **Then** only the first is gated on R; the others exit 0 before any gh call
 
-### Scenario: Pendings resolve on their branch and expire
-- **Given** a recorded pending on `feature` and gate fires on `main`
+### Scenario: Recorded pushes resolve on their branch and expire (S-006)
+- **Given** a recorded push awaiting resolution on `feature` and a gate fire on `main`
 - **When** resolution runs
-- **Then** the feature pending is untouched (no try spent); a pending older than 24h or past 5 same-branch tries is dropped
+- **Then** the feature entry is untouched (no resolution try spent); an entry older than 24h or past 5 same-branch tries is dropped
 
-### Scenario: Repo-declared preflight denies the first broken outgoing push
+### Scenario: Repo without GitHub Actions is skipped before any network call (S-007)
+- **Given** a repo whose `.github/workflows` is absent or empty of workflow files
+- **When** any push-class command is attempted
+- **Then** exit 0 with no output and no remote API invocation
+
+### Scenario: A green re-run supersedes an older failure for the same commit (S-008)
+- **Given** the remote head has an older `failure` run and a newer `success` run for the same workflow
+- **When** a push is attempted
+- **Then** no output, exit 0 (the verdict is green)
+
+### Scenario: An inconclusive refresh invalidates an expired verdict (S-009)
+- **Given** a cached red verdict past its TTL and a remote response that no longer establishes a terminal verdict for that commit
+- **When** a push is attempted
+- **Then** the push is allowed and the stale entry is removed (never reused to deny)
+
+### Scenario: A verdict answers re-checks within its TTL without a second remote call (S-010)
+- **Given** a fresh cached verdict for the remote head
+- **When** another push attempt occurs within the TTL
+- **Then** the same decision is returned with zero additional remote API invocations
+
+### Scenario: Repo-declared preflight denies the first broken outgoing push (S-011)
 - **Given** a green remote head, outgoing local commits, and `.ci-gate.json` with a failing `preflight`
 - **When** a `git push` is attempted
 - **Then** the hook denies once with the command's output tail; the retry attests. No config, no outgoing commits, or a deploy-class act → unchanged behavior
 
-### Scenario: Every failure mode fails open
+### Scenario: Every failure mode fails open (S-012)
 - **Given** gh missing/unauthorized, no network, no origin, malformed stdin, a detached HEAD, or a missing session identity
 - **When** the hook runs
 - **Then** exit 0 with no output — the gate never traps the agent
