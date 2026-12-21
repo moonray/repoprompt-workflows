@@ -5,7 +5,7 @@
 - **Lineage:** 25 (issue moonray/repoprompt-workflows#25)
 - **Epoch:** E1
 - **issue:** moonray/repoprompt-workflows#25 — status/labels NEVER touched (overseer-owned)
-- **State:** live (working)
+- **State:** completed (merge_ready) — all tasks done, evidence committed branch-local
 - **Pipeline phase:** implement — readiness PASSED (tuple rpw25:opr@1550ae6); T1+T2 dispatched as parallel read-only explore probes
 - **Invocation mode:** orchestrated (escalation principal = orchestrator; terminal blocked/handoff → Backlog; never ask end-user)
 - **Branch/worktree:** backlog/25-opencode-pi-rules-parity @ /Users/bala/Sites/repoprompt-workflows (shared checkout — re-verify branch + HEAD before every git write; operator active tonight)
@@ -125,7 +125,7 @@ Reconciliation inventory:
 | T2 | Plan item 2 | none (read-only) | explore probe B | **done** | report received + spot-checked 2026-12-21 — see Findings |
 | T3 | Plan item 3 | scripts/install.sh + .agents/hooks/README.md (conditional) | orchestrator (lane-direct ratified) | **done** | generalized generator + 2 call sites + README section — see Validation |
 | T4 | Plan item 4 | none (validation runs) | orchestrator | **done** | seeded temp-HOME fixture, all assertions PASS — see Validation |
-| T5 | Plan item 5 | docs/spec/opencode-pi-rules-parity.conformance.md | orchestrator | pending | closeout |
+| T5 | Plan item 5 | docs/spec/opencode-pi-rules-parity.conformance.md | orchestrator | **done** | matrix written 2026-12-21, path recorded below |
 
 Mode note: T1/T2 are Verify-mode investigations (no implementation exists to test); any T3 wiring is Implement mode (validation = recorded fixture runs, no test files expected).
 
@@ -176,3 +176,31 @@ Assertions (all PASS):
 7. `--uninstall` exit 0 — generated pi + opencode files removed; foreign codex file and unrelated pi settings.json left in place.
 
 Not exercised in fixture: the Codex cap-note branch (fixture codex target was in CONFLICT, so no generation; the refactor passes the identical cap string — pure parameter rename). Temp fixtures removed, removal verified. Full verbatim outputs captured in session (30.8 KB persisted blob `tool-results/bxrkrdz3h.txt`); rules-relevant lines recorded above.
+
+## Review and escape ledger
+
+- **R1 — independent full-diff review** (read-only explore child, session `551C9113-E6E5-47F2-913A-486EC03C5C63`, diff `1550ae6..71e52f6`): **2 findings, both P2, no P0/P1.** Verdicts: refactor Codex-preserving, shell-correct, no regression risk, README accurate, minimalism clean, S-003 guarantees held. Inspected: full diff, generator old+new, main flow, spec, README, stale-ref greps, bash -n.
+  - `P2 + scripts/install.sh + summary line ignores PI_CODING_AGENT_DIR + S-003` → **fixed @ 4859388** (reviewer-prescribed one-line echo fix; `bash -n` PASS; echo-only change, no behavioral surface — fixture guarantees unaffected). Closed on reviewer-prescription + syntax validation, recorded here honestly (no fresh re-review dispatched for a one-line mechanical echo fix).
+  - `P2 + scripts/install.sh + python3-skip message path no longer byte-identical + S-003/T3` → **accepted with reason**: degraded path (python3 missing) only; new message names the actual target — strictly more accurate than the old literal `~/.codex/AGENTS.md`.
+- Repeated-signature count: 0 (no finding seen twice). Oracle classification budget untouched (3/6).
+
+## Documentation drift audit (document-skill dry-run equivalent — `doc_edits: false`, nothing applied)
+
+Affected docs + proposed edits (all **recorded, NOT applied** — root README/AGENTS.md sit outside this issue's authorized surface; hooks-README Install paragraph is beyond the spec'd surface):
+1. Root `README.md` "Runtime compatibility" Rules row: opencode/pi cells say "portable" — **now contradicted by evidence** (neither discovers rules dirs; parity is the generated AGENTS.md). Proposed: "portable (installer generates ~/.config/opencode/AGENTS.md)" / "portable (installer generates ~/.pi/agent/AGENTS.md)".
+2. Root `README.md` repo-layout `scripts/install.sh` row + repo `AGENTS.md` Layout line: mention only the Codex generation — propose extending to "+ opencode/pi global AGENTS.md".
+3. `.agents/hooks/README.md` Install/Automatic paragraph: could name the three generated rules files (the new parity section already documents them) — optional clause.
+4. (Other repo) `keryxsolutions/AGENTS.md` Runtime compatibility: "pi deferred" now needs "pi rules parity shipped via installer; hooks extension still deferred" — overseer follow-up.
+Unsupported claims found: item 1 (pre-existing, now falsified by this issue's evidence). Contract conflicts: none.
+
+## Closeout
+
+- **Commits (branch-local, NOT pushed — push/PR/merge/issue-status are overseer-owned):** `1550ae6` (contract revision), `71e52f6` (implementation + README + findings), `4859388` (review fix), + final artifact commit (progress + matrix).
+- **Conformance matrix:** `docs/spec/opencode-pi-rules-parity.conformance.md` — audited = all Mission clauses, S-001..S-004 (incl. S-003 sub-clauses), 5 surface elements, 2 non-goals; **unreconciled = []**.
+- **Amendments:** none (brief `amendments=[]`; no amendment requests arrived).
+- **Test-quality gate:** no test files added (none expected — content repo; validation = reading + greps + fixture runs per repo AGENTS.md "Verifying changes").
+- **User testing:** N/A (no user-facing/frontend surface — CLI installer + docs; per brief).
+- **Oracle budget final:** tuple `rpw25:opr@42f143e` 1/1 verdict; tuple `rpw25:opr@1550ae6` (lineage draw) 1/1 verdict — lineage ordinary 2/2 verdicts, 2/4 attempts, exhausted; classification 0/3.
+- **Model-routing drift (surfaced per hook, twice):** `claude-sonnet-5-6` postdates the oracle roster's Claude picks — recommend a `model-routing` re-evaluation pass (overseer/operator scope, not this issue).
+- **Follow-ups handed to overseer:** root README + AGENTS.md doc corrections (above); keryx AGENTS.md pi note; optional upstream report to sst/opencode for the `instructions`-array hang on v2.2.5/macOS; operator's next `install.sh --org-repo=…` run wires their live machine (this lane validated on fixtures only — live config deliberately untouched per constraints).
+- **Resume instruction:** none required — clean tree, all work committed on `backlog/25-opencode-pi-rules-parity`. If a new epoch is needed, start from HEAD.
