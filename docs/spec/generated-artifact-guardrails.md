@@ -19,7 +19,7 @@ Generated executable/parsed artifacts get a parse/execute oracle in the test dis
 
 ### S-002 — design-bearing commit without a doc touch nudges once
 - **Given** a repo whose root carries a design surface (`DESIGN.md` or a `docs/design/` directory)
-- **And** a just-succeeded commit whose changed-file set intersects the design-bearing heuristic: a path containing a `render|serve|page|component|ui` segment, or a web-artifact extension (`.html`, `.css`, `.js`) outside `docs/`
+- **And** a just-succeeded commit whose changed-file set intersects the design-bearing heuristic: a changed path outside `docs/` that either contains a `render|serve|page|component|ui` path segment (singular or plural) or has a web-artifact extension (`.html`, `.css`, `.js`)
 - **And** the same commit touches none of the design/spec surfaces (`DESIGN.md`, `docs/design/**`, `docs/spec/**`)
 - **When** the reminder hook fires on the commit-success event (detection per the oracle-review-reminder sibling's mechanism)
 - **Then** exactly one nudge is emitted (`hookSpecificOutput.additionalContext`) directing a same-commit design/spec doc check (amend the doc or record why not), phrased as a reminder with a stated skip condition
