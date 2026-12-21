@@ -16,6 +16,7 @@ When a session ends carrying an unanswered decision request, a `type:decision` t
 - **When** the SessionEnd hook runs with that transcript and that repo as cwd
 - **Then** exactly one item is created through the repo's track-work CLI (`--type decision --priority p3`, noninteractive)
 - And its body carries a Source line with the session id and the ask signature
+- And `scripts/install.sh --dry-run` lists the SessionEnd registration for this hook as an idempotent merge entry
 - And the hook exits 0
 
 ### S-002 — answered or absent decision requests stay silent
