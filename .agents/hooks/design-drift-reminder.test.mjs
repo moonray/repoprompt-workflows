@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -69,8 +69,13 @@ test("root-level segment commit nudges exactly once with the doc-check directive
   const nudge = run(commitEvt(undefined, undefined, r));
   assert.match(nudge, /DESIGN DRIFT/);
   assert.match(nudge, /design\/spec doc/);
-  assert.match(nudge, /--amend|record why not/);
+  assert.match(nudge, /--amend/);           // S-002: amend option (asserted separately —
+  assert.match(nudge, /record why not/);    // and the record option — so neither can silently disappear)
   assert.match(nudge, /[Ss]kip with a stated reason/); // S-002: stated skip condition
+  const raw = JSON.parse(spawnSync("python3", [SCRIPT], {
+    input: JSON.stringify(commitEvt(undefined, undefined, r)), encoding: "utf8", cwd: r,
+  }).stdout.trim());
+  assert.equal(raw.hookSpecificOutput.hookEventName, "PostToolUse"); // exact emitted event name
 });
 
 test("design-bearing path matrix fires (segments with any extension, and web artifacts)", () => {
@@ -117,7 +122,7 @@ test("doc-only commit stays silent — docs/ excluded from BOTH heuristic arms",
   // Defect this guards: a segment arm without the docs/ exclusion fires on
   // docs/pages/x.md (segment "pages") and breaks S-003's doc-only silence.
   const r = repo();
-  commit(r, { "docs/pages/x.md": "x", "README.md": "r" });
+  commit(r, { "docs/pages/x.md": "x", "README.md": "r", "docs/site/app.js": "x" });
   assert.equal(run(commitEvt(undefined, undefined, r)), "");
 });
 
@@ -200,6 +205,65 @@ test("classification is by command, not message prose", () => {
   assert.match(run(commitEvt('git commit -m "redesign the page render path"', undefined, r)), /DESIGN DRIFT/);
 });
 
+// --- review-fix regressions (final-review findings F1–F4) ---
+
+test("non-ASCII design-bearing path still nudges (git quoting defeated the anchors)", () => {
+  // Defect this guards: without -z, git quotes non-ASCII paths
+  // ("components/caf\303\251.tsx") and both the (^|/) segment anchor and the
+  // extension anchor fail on the quote characters — a silent miss.
+  const r = repo();
+  commit(r, { "components/caf\u00e9.tsx": "x" });
+  assert.match(run(commitEvt(undefined, undefined, r)), /DESIGN DRIFT/);
+});
+
+test("non-ASCII doc-only path stays silent (quoted docs/ must not become design-bearing)", () => {
+  // The mirror of the previous defect: a quoted "docs/pages/caf….md" failed the
+  // ^docs/ prefix check, matched the /pages/ segment, and NUDGED a doc-only commit.
+  const r = repo();
+  commit(r, { "docs/pages/caf\u00e9.md": "x" });
+  assert.equal(run(commitEvt(undefined, undefined, r)), "");
+});
+
+test("git log with 'git commit' in a --grep argument stays silent (command-position match)", () => {
+  // Defect this guards: re.search found the quoted literal 'git commit' inside
+  // the argument and enumerated HEAD — a phantom nudge with no commit event.
+  const r = repo();
+  commit(r, { "components/x.tsx": "x" });
+  assert.equal(run(commitEvt("git log --grep='git commit'", undefined, r)), "");
+  assert.equal(run(commitEvt("echo 'git commit'", undefined, r)), "");
+});
+
+test("merge completed via git commit nudges on the merged design-bearing files", () => {
+  // Defect this guards: plain diff-tree shows no diff for merge commits, so a
+  // merge completed with `git commit` (conflict resolution / --no-commit path)
+  // enumerated an empty file set and never reminded. Bare `git merge` commands
+  // stay unclassified (sibling-parity residual, documented).
+  const r = repo();
+  sh("git checkout -qb feat", r);
+  commit(r, { "feat/app.js": "x" });
+  sh("git checkout -q main", r);
+  sh("git merge --no-commit --no-ff -q feat && git commit -qm merge", r);
+  assert.match(run(commitEvt('git commit -m "merge"', undefined, r)), /DESIGN DRIFT/);
+});
+
+test("merge completed via git commit bringing only doc changes stays silent", () => {
+  const r = repo();
+  sh("git checkout -qb feat", r);
+  commit(r, { "docs/design/more.md": "x" });
+  sh("git checkout -q main", r);
+  sh("git merge --no-commit --no-ff -q feat && git commit -qm merge", r);
+  assert.equal(run(commitEvt('git commit -m "merge"', undefined, r)), "");
+});
+
+test("git commit -C <rev> (message reuse flag after commit) still fires", () => {
+  // Defect this guards: the -C repo-retarget check scanned the whole command,
+  // so `git commit -C HEAD` (a message-reuse flag) was misread as "commit
+  // landed elsewhere" and silenced a real commit.
+  const r = repo();
+  commit(r, { "components/x.tsx": "x" });
+  assert.match(run(commitEvt("git commit -C HEAD", undefined, r)), /DESIGN DRIFT/);
+});
+
 // --- S-005: wiring is complete and idempotent ---
 
 test("real install into a clean fixture twice registers the hook exactly once", () => {
@@ -213,7 +277,9 @@ test("real install into a clean fixture twice registers the hook exactly once", 
   for (let i = 0; i < 2; i++) {
     const r = spawnSync("bash", [INSTALL], {
       cwd: REPO, encoding: "utf8", timeout: 120000,
-      env: { ...process.env, HOME: home },
+      // Scrub optional installer inputs so an operator-exported ORG_REPO or
+      // STYLE_GUIDE cannot redirect the fixture (test-quality rule 9: ambient state).
+      env: { ...process.env, HOME: home, ORG_REPO: "", STYLE_GUIDE: "" },
     });
     assert.equal(r.status, 0, `install.sh run ${i + 1} failed: ${r.stderr}`);
   }
@@ -222,4 +288,5 @@ test("real install into a clean fixture twice registers the hook exactly once", 
   const hits = cmds.filter((c) => c.includes("design-drift-reminder.py"));
   assert.equal(hits.length, 1, `expected exactly 1 registration, got ${hits.length}: ${JSON.stringify(hits)}`);
   assert.equal(hits[0], 'python3 "$HOME/.claude/hooks/design-drift-reminder.py"');
+  rmSync(home, { recursive: true, force: true }); // installer fixture is the heavy artifact — clean it
 });

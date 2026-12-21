@@ -3,10 +3,12 @@
 design-bearing commit lands without one.
 
 PostToolUse reminder (fails open — a crashed hook never traps the agent).
-Rides the same commit-success surface as oracle-review-reminder (same command
-classification and failed-tool_response suppression, same -C/cd blind-spot
-guard): a just-succeeded shell `git commit`. Enumerates the commit's changed
-files (git diff-tree, root-commit-safe); nudges exactly once per event when
+Rides the same commit-success surface as oracle-review-reminder (same
+failed-tool_response suppression and -C/cd blind-spot guards; the command
+classifier is the sibling's, strengthened to command-position matching — see
+_COMMIT_RE). A just-succeeded shell `git commit` enumerates the commit's
+changed files (git diff-tree, root-commit- and merge-safe); the hook nudges
+exactly once per event when
 
   - a changed path outside docs/ is design-bearing — a render/serve/page/
     component/ui path segment (singular or plural, root-level or nested) or a
@@ -32,17 +34,23 @@ import re
 import subprocess
 import sys
 
-# Commit adjacency, verbatim from oracle-review-reminder: `git commit` in
-# command position; short global flags take a separate value token (-C path,
-# -c k=v), long flags =value only; commit(?![\\w-]) keeps commit-tree/
-# commit-graph out; --dry-run is a non-writing mode, excluded in _run().
+# Commit adjacency per oracle-review-reminder, STRENGTHENED to command position
+# (final-review F2): the match must start at a command boundary (^ ; | & $(
+# backtick) so a quoted literal such as --grep='git commit' or
+# echo 'git commit' cannot impersonate a commit. Flag forms as in the sibling:
+# short global flags take a separate value token (-C path, -c k=v), long flags
+# =value only; the (?![\w-]) suffix keeps commit-tree/commit-graph out;
+# --dry-run is a non-writing mode, excluded in _run() (a --dry-run inside a
+# commit MESSAGE is a documented sibling-parity residual).
 _COMMIT_RE = re.compile(
-    r"\bgit\s+(?:(?:(?:-[A-Za-z][\w-]*\s+(?:\"[^\"]*\"|'[^']*'|\S+))|(?:--[\w-]+(?:=\S+)?))\s+)*commit(?![\w-])"
+    r"(?:^|[;|&]\s*|\$\(\s*|`\s*)git\s+(?:(?:(?:-[A-Za-z][\w-]*\s+(?:\"[^\"]*\"|'[^']*'|\S+))|(?:--[\w-]+(?:=\S+)?))\s+)*commit(?![\w-])"
 )
 # Design-bearing paths: a render/serve/page/component/ui segment (singular or
 # plural). Root-level dirs must match — git changed-file paths are repo-relative
 # with no leading slash, so (^|/) anchors both `components/x` and `src/ui/x`
-# while rejecting lookalikes (foo.ui/, building/, renderer/).
+# while rejecting lookalikes (foo.ui/, building/, renderer/). Case-sensitive by
+# contract (the spec pins these segment spellings; capitalized variants are an
+# accepted heuristic miss).
 _SEGMENT_RE = re.compile(r"(^|/)(render|serve|page|component|ui)s?/")
 _WEBEXT_RE = re.compile(r"\.(html|css|js)$", re.IGNORECASE)
 _DOCS_PREFIX_RE = re.compile(r"^docs/")
@@ -85,13 +93,21 @@ def _succeeded(payload):
 
 
 def _landed_in_cwd(command):
-    """False when the commit provably ran outside payload cwd (-C/--git-dir/cd) —
-    enumerating cwd's HEAD would then attribute the wrong commit's files."""
-    if re.search(r"\s(?:-C\s|--git-dir|--work-tree)", command):
+    """False when the commit provably ran outside payload cwd — enumerating
+    cwd's HEAD would then attribute the wrong commit's files. Retarget flags
+    are detected INSIDE the matched git segment (final-review F4): a global
+    `git -C <path> commit` / `git --git-dir=X commit` landed elsewhere, but a
+    `-C` AFTER the commit token (`git commit -C <rev>`) is a message-reuse
+    flag on a commit that landed right here and must fire."""
+    matched = _COMMIT_RE.search(command)
+    if not matched:
         return False
-    commit_at = _COMMIT_RE.search(command)
-    if commit_at and re.search(
-        r"\bcd\s+(?:\"[^\"]*\"|'[^']*'|\S+)\s*(?:&&|;)", command[: commit_at.start()]
+    seg = matched.group(0)
+    if re.search(r"\s-C\s", seg) or "--git-dir" in seg or "--work-tree" in seg:
+        return False
+    head = command[: matched.start()]
+    if re.search(
+        r"\bcd\s+(?:\"[^\"]*\"|'[^']*'|\S+)\s*(?:&&|&|;)", head
     ):
         return False
     return True
@@ -109,12 +125,21 @@ def _git(args, cwd):
 
 
 def _changed_files(cwd):
-    """The just-landed commit's changed paths; --root covers a repo's first
-    commit (no parent to diff against). None on any failure -> fail open."""
-    out = _git(["diff-tree", "--no-commit-id", "--name-only", "-r", "--root", "HEAD"], cwd)
+    """The just-landed commit's changed paths. --root covers a repo's first
+    commit; -m --first-parent gives merge commits a diff instead of an empty
+    set (final-review F3 — a merge completed via `git commit` still gets its
+    merged files enumerated); -z yields raw NUL-delimited paths so non-ASCII
+    names arrive unquoted (final-review F1 — git's default quoting wrapped
+    them in double quotes, defeating the segment anchor and the docs/ prefix).
+    None on any failure -> fail open."""
+    out = _git(
+        ["diff-tree", "--no-commit-id", "--name-only", "-r", "--root",
+         "-m", "--first-parent", "-z", "HEAD"],
+        cwd,
+    )
     if out is None:
         return None
-    return [line for line in out.splitlines() if line.strip()]
+    return [path for path in out.split("\0") if path.strip()]
 
 
 def _repo_root(cwd):
