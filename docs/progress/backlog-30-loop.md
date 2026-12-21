@@ -3,7 +3,7 @@
 ## Metadata
 
 - **lineage:** 30 · **epoch:** E1 · **invocation mode:** orchestrated (escalation principal: orchestrator; brief issuer: `backlog-overseer-launch`)
-- **lifecycle state:** paused (live session, awaiting overseer steer; blocked-condition recorded below) · **pipeline phase:** phase-2-readiness-BLOCKED (re-verdict transport dead; budgets exhausted)
+- **lifecycle state:** merge_ready · **pipeline phase:** phase-6 closeout complete (matrix + document audit + this finalization)
 - **repo root:** /Users/bala/Sites/repoprompt-workflows · **branch:** `backlog/30-generated-artifact-guardrails` (pre-existing; brief forbids worktree/branch creation or switching)
 - **HEAD at init:** `8872798fa4ff726ca643d7291349dd4c08b2782f`
 - **base_sha:** `c552eb3` (reachable from branch ✓) · **implementation_base_sha:** `aee945c` (reachable ✓)
@@ -52,6 +52,7 @@ Plus global hard rules: minimalism, no AI-attribution lines, stable identifiers.
 | `rpw30:gag@aee945c` (readiness) | 1 | 2 | 1 | 1 | CONSUMED — 3-lane group, majority blocked (2 blocked / 1 implementable) |
 | lineage-30 ordinary ceiling (orchestrated) | 2 | 4 | 1 | 4 | TRANSPORT-EXHAUSTED — verdict 1 = first consult (3 lanes); attempts 2–4 = 2× ask_oracle mode-gate + both were counted under the 5ef3df3 key |
 | `rpw30:gag@5ef3df3` (re-readiness; spec blob 67ef5cc, plan blob 2af4d62, both self-verified) | 1 | 2 | 0 | 2 | EXHAUSTED — both transports mode-gate rejected (`ask_oracle` "only available during discovery or agent mode runs"), no verdict delivered |
+| `rpw30:final-review@5ef3df3` | 1 | 2 | 1 | 1 | CONSUMED — 3-lane group (GPT-6.2 Sol high / Opus 5.5 med / GPT-6.3 Astra med); verdict findings, no P0 | — NEW work (final diff review), not a readiness retry; authorizing disposition = overseer crash-recovery steer (directs completion to merge_ready and restates oracle transport discipline "inline contract docs verbatim in oracle messages"), which post-dates the persisted transport-exhaustion record |
 | lineage-30 classification ceiling | 3 | 6 | 0 | 0 | open |
 
 ## Readiness (inline deterministic gate — authoritative unless oracle contradicts)
@@ -116,11 +117,42 @@ Plus global hard rules: minimalism, no AI-attribution lines, stable identifiers.
 
 ## Task ledger
 
-(populated at Phase 4 decomposition)
+| task | mode | files | owner | tests | status | evidence |
+|---|---|---|---|---|---|---|
+| T1 study | read-only | SKILL.md, docs/spec/test-quality.md, oracle-review-reminder.py, doc-freshness-reminder.py, README, install.sh | lane-direct | — | done | mechanisms captured: _COMMIT_RE/_succeeded/--dry-run/-C-cd blind spot reuse; nudge JSON shape; regs+manual-block+symlink-count wiring |
+| T2 amendment | Implement (verify=T6 grep) | .agents/skills/test-quality/SKILL.md, docs/spec/test-quality.md | lane-direct (writer fallback) | T6 content asserts | done @ 8b4473c | SKILL.md:68 clause + spec row :49; frontmatter untouched; Test.md inline unaffected (disposition recorded) |
+| T3 hook | Implement (red→green with T4) | .agents/hooks/design-drift-reminder.py | lane-direct | design-drift-reminder.test.mjs | done @ 2e05ebc | RED caught production-fatal _repo_root newline bug (rev-parse trailing newline -> surface check always false); fixed -> 15/15 green |
+| T4 tests | Implement (authored first, red) | .agents/hooks/design-drift-reminder.test.mjs | lane-direct | self | done @ 2e05ebc (S-002..4) + 4c545b8 (S-005) | red for right reason (hook absent, exit 2); self-review caught fixture aliasing (surface+change in one commit) before first run; 16 tests |
+| T5 wire-up | Implement | scripts/install.sh, .agents/hooks/README.md | lane-direct | S-005 idempotency | done @ 4c545b8 | regs row install.sh:160; README Scripts row :18 + for-loop + manual JSON + eleven-symlinks; S-005 red (0 registrations) -> green (exactly 1) |
+| T6 verify | validation | — | orchestrator | full suite | done | battery recorded in validation log below; TEST-QUALITY GATE invoked in-session, verdict PASS |
+| T7 matrix | closeout | docs/spec/generated-artifact-guardrails.conformance.md | orchestrator | — | done | 30-row matrix, coverage proof: 4 unreconciled items (U1 backend adapters Not-built/accepted publication-time; U2 test-quality matrix row Not-built/accepted publication-time; U3 case-residual; U4 dry-run-message residual) |
+
+**Sequencing note:** T4 tests authored BEFORE T3 hook (red for the right reason: hook absent), then T3 to green; T5 after; T2 independent (verify at T6). Commits per work item, explicit pathspecs, branch-local.
 
 ## Review and escape ledger
 
-(populated during task loops)
+### Final review (oracle key rpw30:final-review@5ef3df3) — reconciliation, 3/3 lanes
+
+Value-conformance (all 3 lanes): S-002 nudge shape Conformed (directive + amend-or-record + stated skip + reminder framing; exactly-once via whole-stdout parse); exit-zero Conformed (bare except + sys.exit(0), tests assert status 0 everywhere); S-001 text Conformed (all three named checkers, recorded-skip, pattern-insufficiency; frontmatter untouched); Claude wiring Conformed byte-for-byte; minimalism Conformed (+2/+5/+1/+6 tight edits). Lanes could not run the git diff export — reviewed attachments + my validation log.
+
+**Findings inventory and dispositions:**
+
+| # | signature | lanes | disposition |
+|---|---|---|---|
+| F1 | P1/P2 · design-drift-reminder.py · quoted git paths break classification (core.quotePath) · S-002/S-003 | L1+L2+L3 | **FIX** (in scope): `-z` NUL-delimited enumeration + non-ASCII tests |
+| F2 | P1 · design-drift-reminder.py · commit detection matches argument prose (`git log --grep='git commit'`, `echo 'git commit'`) · S-003 | L1+L3 | **FIX** (in scope): command-position anchor; plan delta noted (diverges from sibling's documented-acceptable residual — strengthened, documented) |
+| F3 | P1 · design-drift-reminder.py · merge commits enumerate empty · S-002 | L1 only | **FIX** (in scope): first-parent merge enumeration + merge fixture test (empirically verified) |
+| F4 | P2 · design-drift-reminder.py · `git commit -C <rev>` misread as repo retarget · S-002 | L2 only | **FIX** (in scope): -C/--git-dir/--work-tree check sliced to pre-commit region (cd-check already slices) |
+| F5 | P2 · test.mjs · nudge alternation lets one remediation option disappear; hookEventName unasserted; doc-only fixture lacks web-ext-under-docs case; S-005 env inherits ORG_REPO/STYLE_GUIDE; installer HOME not cleaned | L1+L2+L3 | **FIX** (in scope): assert both options separately + hookEventName; add docs/site/app.js case; scrub env; rmSync HOME |
+| W1 | P1 · install.sh/README · Codex+opencode backend wiring missing (register_codex_global expected table, .codex/hooks.json, opencode plugin) · S-005/Mission | L1+L2+L3 | **WAIVE + follow-up**: contract S-005 pins the Claude pair (regs + manual block) exactly; .codex/hooks.json + opencode plugin are OUTSIDE authorization git_scope and partial wiring (global-codex only) rejected as inconsistent — backend parity needs a scope expansion at publication. Recorded in matrix + final report |
+| W2 | P2 · docs/spec/test-quality.conformance.md · new scenario row lacks matrix row there | L2 only | **WAIVE + follow-up**: file outside git_scope; publication-time (with docs/spec/README.md index rows) |
+| W3 | P2 · _SEGMENT_RE case-sensitive (Components/ missed) | L2 only | **WAIVE**: contract-pinned exact regex; accepted heuristic miss per plan Risks (L2 itself: "matches the plan exactly") |
+| W4 | P2 · `--dry-run` substring in a commit MESSAGE skips the nudge | L1 (subsumed) | **WAIVE**: sibling-parity residual, reminder-altitude, documented here |
+| W5 | P2 · _succeeded ignores exit-code fields → failed-but-unflagged commit re-attributes previous HEAD | L2 only | **WAIVE this change**: inherited verbatim from sibling per plan T3 ("failed-tool_response suppression" is the pinned mechanism); sibling-parity; recorded as follow-up class with F2's strengthening noted |
+| N1 | note · spec-quality-reminder will flag the hook as spec-less debt until docs/spec/README.md index row lands | L2 | expected — index rows are publication-time per brief |
+| N2 | model-roster-reminder fired post-consult: `claude-sonnet-5-6` postdates claude picks | hook | surfaced to operator in final report; model-routing re-evaluation suggested; no silent re-route |
+
+**Fix loop authorization check:** F1–F5 touch only design-drift-reminder.py / .test.mjs / plan (all in git_scope). No repeated-signature history (first observation of each).
 
 ## Validation and resume log
 
@@ -134,6 +166,17 @@ Plus global hard rules: minimalism, no AI-attribution lines, stable identifiers.
 | maintenance | python assertion-edits via Bash (after 2× MCP apply_edits routing rejection) | 4/4 replacements applied, verified |
 | maintenance | `git add <3 scoped paths> && git commit` | `5ef3df3` — 3 files changed, 145 insertions(+), 4 deletions(-); tree clean after |
 | re-readiness | `ask_oracle` continue new-chat-D29B0D (tuple 5ef3df3) | REJECTED ×2 — "only available during discovery or agent mode runs" (deterministic; budget exhausted) |
+
+| recovery | `git log/status` at steer | HEAD `9509b38` (operator persistence commit), tree clean, tuple blobs `67ef5cc`/`2af4d62` verified at HEAD and worktree |
+| recovery | MCP `read_file` retest | WORKS (fresh binding root 93e4ee06) — RPCE domain tools recovered post-crash |
+| preflight | toolchain (brief-pinned, resolved once) | `node --test .agents/hooks/design-drift-reminder.test.mjs`; `node --test .agents/hooks/*.test.mjs`; `scripts/install.sh --dry-run`; real-install idempotency fixture (S-005 test); greps for T2 rows; test-quality skill after last test edit |
+
+| T6.1 | `node --test .agents/hooks/design-drift-reminder.test.mjs` | tests 16 · pass 16 · fail 0 · cancelled 0 |
+| T6.2 | `node --test .agents/hooks/*.test.mjs` | tests 148 · pass 148 · fail 0 · cancelled 0 (132 pre-existing + 16 new; brief's "190" figure does not match on-disk hooks-suite count — noted, zero failures) |
+| T6.3 | `HOME=/tmp/... bash scripts/install.sh --dry-run` | clean: "+14 hook registrations (nothing written)" (codex), "already-correct=0 linked-or-fixed=65 conflicts=0" |
+| T6.4 | greps: `cheapest available parser` / `node --check` / `recorded decision, not an unexamined default` / `insufficient for generated executable artifacts` | present in SKILL.md:68 + docs/spec/test-quality.md:49 (S-001 content assertions) |
+| T6.5 | greps: README `design-drift-reminder` ×3 (Scripts row :18, for-loop, manual JSON), `eleven symlinks` :88, `Skip condition` :18; install.sh regs :160 | all present |
+| T6.6 | TEST-QUALITY GATE — `test-quality` skill invoked in-session (Skill tool) over design-drift-reminder.test.mjs | verdict PASS: per-test named defects (incl. root-level-miss, docs/-arm-exclusion, wrong-repo attribution, non-idempotent merge); exact-outcome asserts (whole-stdout JSON.parse = exactly-one-nudge oracle; exact command-string assert in S-005); lowest faithful layer (entrypoint contract + real git; real installer for idempotency); table-driven consolidation; red phase proved bug-population coverage (all nudge-path tests failed on the real _repo_root defect); no prose-presence committed test for S-001 (grep layer, per lane consensus); deterministic/isolated (mkdtemp fixtures, per-repo git config, HOME override only in S-005) |
 
 **Last safe checkpoint:** commit `5ef3df3` — contract maintenance complete + verified; readiness re-verdict pending (blocked). No implementation writes exist.
 **Resume instruction:** re-verify branch/HEAD, re-run `git status --porcelain=v1`; if clean and this doc's last phase is `phase-2-readiness`, re-verify spec/plan blobs and continue readiness (inline gate → oracle verdict).
@@ -155,7 +198,33 @@ Plus global hard rules: minimalism, no AI-attribution lines, stable identifiers.
 - **B: authorization amendment** explicitly accepting the first verdict's prescribed resolutions as satisfying readiness for `5ef3df3` (degraded acceptance) — epoch could continue lane-direct in a live session. Faster; weakens per-tuple verdict discipline.
 - **C (not recommended): roll back `5ef3df3`** — restores the unanimously-blocked original contract.
 
+**RESOLVED BY STEER (2026-12-21, post-crash):** the escalation principal resumed this session and directed: continue the Loop to completion per the re-pinned contract (implementation, tests, wire-up, verification, matrix), original brief constraints unchanged. Disposition enacted: option-B-equivalent (principal-directed continuation) — readiness basis for proceeding = inline deterministic gate PASS on `5ef3df3` + first-verdict unanimous prescriptions applied + principal steer. **No oracle verdict is claimed for `5ef3df3`** (key remains 0/1 verdicts; never invent). Budget disposition: steer post-dates the exhaustion record and anticipates oracle messages; one bounded final-review key persisted above.
+
+**Recovery provenance:** app crashed ~19:51 UTC mid-E1 (after 2nd mode-gate rejection); operator-authored commit `9509b38` (Bala Bosch, 14:54 local) persisted this doc's crash-time state incl. the blocked condition — NOT authored by the loop session; content verified faithful to observed state. Steer composed against pre-`9509b38` reality (HEAD `5ef3df3`, dirty progress path); observed reality at resume: HEAD `9509b38`, tree clean, blobs `67ef5cc`/`2af4d62` intact at HEAD and worktree.
+
 **Resume instruction (for any successor epoch):** re-verify branch `backlog/30-generated-artifact-guardrails`, expect HEAD `5ef3df3` (or its descendant if maintenance was rolled back — verify blobs against this doc), tree clean except progress path; re-verify oracle transport liveness BEFORE readiness transport; inline gate result for `5ef3df3` is recorded PASS above; do not re-run the first consult's findings (already applied); implementation is T1–T7 of `docs/plans/generated-artifact-guardrails.md` @ blob `2af4d62`.
+
+### Fix-loop validation (final-review F1–F5, red→green)
+
+| command | result |
+|---|---|
+| red run (fix-target tests vs pre-fix hook) | tests 22 · pass 17 · fail 5 — all 5 = fix-target regressions (quoting ×2, prose, merge, -C reuse) |
+| green run after fixes | tests 22 · pass 22 · fail 0 |
+| full hooks suite after fixes | tests 154 · pass 154 · fail 0 · cancelled 0 |
+| TEST-QUALITY GATE (2nd invocation, post-edit) | PASS — 6 regressions red-proven; non-ASCII pair covers both manifestations; -C regression caught a broken first fix attempt; ORG_REPO/STYLE_GUIDE scrubbed; dogfood: node --check + node --test execute the .mjs, ast.parse + subprocess execute the .py (no recorded-skip needed) |
+
+Fix commits: `41140aa` (hook fixes + tests + plan T3 deltas recorded).
+
+### Phase-6 closeout evidence
+
+- **Final review:** oracle key `rpw30:final-review@5ef3df3` — 3/3 lanes, verdict findings, no P0; reconciliation + dispositions in Review and escape ledger; F1–F5 fixed in `41140aa`, W1–W5 waived with recorded reasons (W1/W2 publication-time).
+- **Spec-conformance matrix:** `docs/spec/generated-artifact-guardrails.conformance.md` — 30 rows, every scenario sub-item + all 7 Proposed Surface elements + Mission/Non-goals audited; `unreconciled`: U1, U2 (Not-built, accepted-with-reason, principal=backlog-overseer publication-time), U3, U4 (documented residuals).
+- **Document audit (code mode, change-driven, DRY-RUN — doc_edits=false):** index updates required at publication: docs/spec/README.md row for generated-artifact-guardrails + hooks-list entry for design-drift-reminder (basis: spec + matrix exist); U1-matching drift: README Codex/opencode sections + install.sh register_codex_global expected table lack design-drift (edit known, outside git_scope). Contract conflicts: none. Steering-discipline findings: none failed. Mission-echo/intent-lag: none (in-class hook addition). Unsupported claims: none. Volatile counts: none introduced (eleven-symlinks count is maintained-by-design with the manual loop list).
+- **Amendment ledger:** no authorization amendments applied (brief amendments=[]; none requested). Contract maintenance (spec/plan re-pin at `5ef3df3`) was performed under the ORIGINAL authorization's `contract_maintenance: workflow-only` scope — before the crash, with the first verdict's unanimous prescriptions. The post-crash steer was a resumption directive (recorded under Blocked condition), not an authorization revision.
+- **Oracle budget final accounting:** tuple `rpw30:gag@aee945c` 1/1 verdict (3-lane readiness). Tuple `rpw30:gag@5ef3df3` 0/1 verdicts, 2/2 attempts (both mode-gate rejections — **NO verdict claimed, ever**). `rpw30:final-review@5ef3df3` 1/1 verdict (3-lane final review). Lineage: 2 substantive verdicts consumed (= orchestrated ceiling); transports: 2 successful consults + 2 rejected calls that engaged no transport; the steer (post-dating the recovery record's conservative exhaustion) is the recorded authorization for the final-review consult. Reported per-key and lineage, separately.
+- **User-testing:** N/A per brief (no rendered-UI surface; hook + docs only).
+- **Foreign commit disclosure:** `8872798` (rpce-tool-gotchas §6, operator-authored) sits between the contract commit `aee945c` and the implementation; outside git_scope; untouched, never reverted/amended/moved; flagged in this doc since initialization and in the final report. Recovery persistence commit `9509b38` (operator-authored, 14:54 local) committed this doc's crash-time state incl. blocked condition — content verified faithful.
+- **Model-roster reminder (post-final-review):** `claude-sonnet-5-6` postdates every claude pick — surfaced to operator in final report; model-routing re-evaluation suggested; no silent re-route performed.
 
 ## Context exception log
 
