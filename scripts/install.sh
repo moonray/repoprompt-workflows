@@ -402,18 +402,27 @@ print("  settings %s: plugin entry added%s" % (path, bak))
 PY
 }
 
-# generate_codex_rules — Codex parity for rules. Codex has no rules-dir mechanism: its
-# ~/.codex/rules/ is a Starlark PERMISSION DSL (prefix_rule allowlists, never markdown
-# instructions), and the only global instruction surface is ~/.codex/AGENTS.md (injected
-# natively at session start; 32 KiB default cap — project_doc_max_bytes). Claude gets one
-# symlinked file per rule; Codex gets the SAME rules concatenated into that one generated
-# file. Sources and skip set mirror the rules link step exactly (public core global.md,
-# then every --org-repo overlay rule except README.md/global.md). Foreign content is never
-# clobbered (manage()'s policy): a non-empty AGENTS.md without our marker, or a foreign
-# symlink, reports CONFLICT; --uninstall removes the file only when the marker is present.
-generate_codex_rules() {
+# generate_runtime_rules <target-agents-md> [cap-bytes] [cap-hint] — rules parity for
+# runtimes with no rules-dir mechanism. Claude Code reads the symlinked per-rule files in
+# ~/.claude/rules; every runtime below gets the SAME rules concatenated into ONE generated,
+# marker-owned file at its documented global-instruction path (#23's Codex pattern, extended #25):
+#   Codex    ~/.codex/AGENTS.md           — its only global instruction surface (32 KiB default cap);
+#                                           its rules/ dir is a Starlark permission DSL, not markdown
+#   opencode ~/.config/opencode/AGENTS.md — the global instruction file; opencode discovers no rules
+#                                           dirs (live-verified 2026-12-21, #25) and its config
+#                                           `instructions` array hangs v2.2.5 on macOS
+#   pi       ~/.pi/agent/AGENTS.md        — the agent-dir context file; pi loads AGENTS.md from the
+#                                           agent dir, cwd, and parents only (docs, #25)
+# Sources and skip set mirror the rules link step exactly (public core global.md, then every
+# --org-repo overlay rule except README.md/global.md). Foreign content is never clobbered
+# (manage()'s policy): a non-empty file without our marker, or a foreign symlink, reports
+# CONFLICT; --uninstall removes the file only when the marker is present. For opencode note:
+# generating the global AGENTS.md supersedes its ~/.claude/CLAUDE.md fallback (documented in
+# .agents/hooks/README.md). For pi note: honor PI_CODING_AGENT_DIR at the call site.
+generate_runtime_rules() {
+  local target="$1" cap_bytes="${2:-}" cap_hint="${3:-}"
   if ! command -v python3 >/dev/null 2>&1; then
-    echo "  skip     ~/.codex/AGENTS.md (python3 not found — generate it manually from the linked rules)" 2>&1
+    echo "  skip     $target (python3 not found — generate it manually from the linked rules)" 2>&1
     SKIPPED=$((SKIPPED+1)); return
   fi
   local srcs=() f
@@ -425,15 +434,16 @@ generate_codex_rules() {
       srcs+=("$f")
     done
   fi
-  CODEX_AGENTS="$HOME/.codex/AGENTS.md" DRY="$DRY" UNINSTALL="$UNINSTALL" \
+  RULES_TARGET="$target" CAP_BYTES="$cap_bytes" CAP_HINT="$cap_hint" \
+  DRY="$DRY" UNINSTALL="$UNINSTALL" \
   REPO="$REPO" ORG_REPO="$ORG_REPO" RULE_SRCS="$(printf '%s\n' "${srcs[@]}")" \
   python3 - <<'PY' || { rc=$?; if [ "$rc" = 3 ]; then CONFLICT=$((CONFLICT+1)); else SKIPPED=$((SKIPPED+1)); fi; }
 import os, sys, shutil, tempfile
-path = os.environ["CODEX_AGENTS"]; dry = os.environ["DRY"] == "1"; uninst = os.environ["UNINSTALL"] == "1"
+path = os.environ["RULES_TARGET"]; dry = os.environ["DRY"] == "1"; uninst = os.environ["UNINSTALL"] == "1"
 srcs = [s for s in os.environ["RULE_SRCS"].split("\n") if s]
 repo = os.environ.get("REPO", ""); org = os.environ.get("ORG_REPO", "")
 MARKER = "repoprompt_managed: true"
-MAX_BYTES = 32768
+cap_bytes = os.environ.get("CAP_BYTES", ""); cap_hint = os.environ.get("CAP_HINT", "")
 def is_ours(target):
     return any(root and (target == root or target.startswith(root + os.sep)) for root in (repo, org))
 def conflict(msg):
@@ -479,8 +489,8 @@ for s in srcs:
 new = "\n\n".join(parts) + "\n"
 nbytes = len(new.encode())
 cap_note = ""
-if nbytes > MAX_BYTES:
-    cap_note = "note: %d bytes exceeds Codex's 32 KiB AGENTS.md default cap — raise project_doc_max_bytes or trim sources" % nbytes
+if cap_bytes and nbytes > int(cap_bytes):
+    cap_note = "note: %d bytes exceeds %s" % (nbytes, cap_hint)
 if cur == new:
     print("  ok       %s (generated, current: %d rules, %d bytes)" % (path, len(srcs), nbytes))
     if cap_note: print("  " + cap_note, file=sys.stderr)
@@ -552,7 +562,13 @@ else
 fi
 
 echo "• Codex rules → ~/.codex/AGENTS.md  (generated: public core + org overlay — Codex's only instruction surface; its rules/ dir is a permission DSL, not markdown)"
-generate_codex_rules
+generate_runtime_rules "$HOME/.codex/AGENTS.md" 32768 "Codex's 32 KiB AGENTS.md default cap — raise project_doc_max_bytes or trim sources"
+
+echo "• opencode rules → ~/.config/opencode/AGENTS.md  (generated: public core + org overlay — opencode's global instruction file; it discovers no rules dirs — live-verified 2026-12-21, #25)"
+generate_runtime_rules "$HOME/.config/opencode/AGENTS.md"
+
+echo "• pi rules → ${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md  (generated: public core + org overlay — pi's agent-dir context file; it discovers no rules dirs — docs, #25)"
+generate_runtime_rules "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md"
 
 echo "• custom style guide → ~/.agents/style-guide.md  (generic pointer; skills follow it for outbound/published prose when present)"
 # Org-repo conventional path: with --org-repo given and no explicit --style-guide, a guide at
@@ -594,5 +610,5 @@ else
   echo "Summary: already-correct=$OK linked-or-fixed=$FIXED conflicts=$CONFLICT."
   [ "$CONFLICT" -gt 0 ] && echo "Note: $CONFLICT conflict(s) need manual resolution (real files where a symlink was expected)." >&2
   echo "Restart RepoPrompt CE to pick up workflow changes."
-  echo "Hooks: scripts linked to ~/.claude/hooks/ and registered in ~/.claude/settings.json (Claude Code, global). Codex: global layer ~/.codex/hooks.json (every repo — review/trust once via /hooks) + generated ~/.codex/AGENTS.md rules parity; the committed repo .codex/hooks.json remains for consumers without the global layer. opencode: plugin package entry in ~/.config/opencode/opencode.jsonc (global, hot-reloaded) + the project declaration in this repo."
+  echo "Hooks: scripts linked to ~/.claude/hooks/ and registered in ~/.claude/settings.json (Claude Code, global). Codex: global layer ~/.codex/hooks.json (every repo — review/trust once via /hooks) + generated rules parity for runtimes without rules-dir discovery (~/.codex/AGENTS.md, ~/.config/opencode/AGENTS.md, ~/.pi/agent/AGENTS.md — see .agents/hooks/README.md); the committed repo .codex/hooks.json remains for consumers without the global layer. opencode: plugin package entry in ~/.config/opencode/opencode.jsonc (global, hot-reloaded) + the project declaration in this repo."
 fi

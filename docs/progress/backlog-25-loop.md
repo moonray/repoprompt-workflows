@@ -4,8 +4,9 @@
 
 - **Lineage:** 25 (issue moonray/repoprompt-workflows#25)
 - **Epoch:** E1
+- **issue:** moonray/repoprompt-workflows#25 — status/labels NEVER touched (overseer-owned)
 - **State:** live (working)
-- **Pipeline phase:** readiness — inline gate passed; oracle verdict 1 = BLOCKED-as-written (2/3 lanes); contract maintenance invoked (authorized workflow-only) → revise → re-run readiness on new tuple
+- **Pipeline phase:** implement — readiness PASSED (tuple rpw25:opr@1550ae6); T1+T2 dispatched as parallel read-only explore probes
 - **Invocation mode:** orchestrated (escalation principal = orchestrator; terminal blocked/handoff → Backlog; never ask end-user)
 - **Branch/worktree:** backlog/25-opencode-pi-rules-parity @ /Users/bala/Sites/repoprompt-workflows (shared checkout — re-verify branch + HEAD before every git write; operator active tonight)
 - **base_sha:** c552eb3
@@ -89,3 +90,89 @@ Transport: 1 ask_oracle call (review mode), both contract docs inlined verbatim,
 `contract_maintenance: workflow-only` + spec/plan in authorization git_scope → revise both docs in-workflow, minimal edits closing gaps 1–2 (+ README naming clarification), branch-local commit, then re-run full readiness (inline gate + oracle verdict 2 on the new tuple). Lineage ceiling allows verdict 2 of 2 (orchestrated). If verdict 2 blocks → terminal blocked report to Backlog.
 
 Model-routing drift (surfaced to operator per hook, out of scope here): `claude-sonnet-5-6` postdates the roster's Claude picks — model-routing re-evaluation recommended.
+
+### Contract maintenance record (2026-12-21)
+
+- Edits: spec S-002 (both-halves evidence: repo wiring + native discovery), S-003 (pi branch pinned, doc target named `.agents/hooks/README.md` runtime-support section, no-gap case includes "rules already loading"), Non-goals (narrowed to pi hooks/`.ts` surface); plan header revision note, T1 (candidate mechanisms named), T2 (both halves), T3 (both runtimes, `generate_codex_rules` pattern), T4 (seeded fixture: dry-run non-mutation, byte-exact backup, preservation, no-drift double install), risk note (root README outside authorized surface → follow-up, not edit).
+- Stable IDs unchanged (S-001..S-004); no renumbering.
+- **Contract-only commit:** 1550ae6 (local; not pushed) — spec blob 5570807cb028622a9789f400f22ddf46f14d2274, plan blob c1f0ec5bc298a42b31454ceb319c34dfe4c902ef, tree clean after.
+- **New tuple:** rpw25:opr@1550ae6. Oracle budget interpretation recorded: brief's per-tuple grant named 42f143e; verdict 2 for the revised tuple draws on the workflow's orchestrated lineage ceiling (2 verdicts / 4 attempts ordinary) — this is the lineage-final readiness verdict. Key persisted before transport.
+
+### Readiness round 2 — inline gate (2026-12-21)
+
+Re-checked against revised docs: inputs readable; Open Questions still "None" (both outcomes per runtime pinned, now including pi's native-mechanism branch); S-001..S-004 stable with observable outcomes; S-002 now demands cited native-discovery evidence (not wiring absence alone); S-003's branch resolution removes the Non-goals contradiction (wiring in scope for either runtime; exclusion narrowed to hooks/.ts); Proposed Surface unambiguous (`.agents/hooks/README.md` named); plan T1–T5 ordered, files/validation/risk present, T4 now proves the full guarantee set conditionally; task↔scenario coverage unchanged (T1→S-001, T2→S-002, T3→S-003, T4→S-003+S-004, T5→matrix); first_safe_task = T1. Oracle verdict 1's two blocking gaps each traced to a closing edit. **Inline verdict: pass.**
+
+### Oracle verdict 2 — tuple rpw25:opr@1550ae6 (2026-12-21)
+
+Transport: follow-up on the same 3-lane group (re-ran all lanes), both revised docs inlined verbatim, blob ids cited (spec 5570807 / plan c1f0ec5). Lanes: gpt-6.2-sol-high **blocked** (2 method deltas), claude-opus-5-5 **implementable** (corrected its record: prior verdict was implementable), gpt-6.3-astra-medium **implementable** (approve-with-fixes, 1 P2).
+
+Reconciliation inventory:
+1. "Dry-run output alone cannot prove non-mutation → compare filesystem snapshots before/after" — lanes 1,2,3 — **accepted as execution guidance** (all lanes prescribe the same check; contract intent unchanged). Folded into T4 execution.
+2. "Verify backup-before-write ordering via implementation inspection" — lane 1 — **accepted as execution guidance** for T4 (code-read of the wiring's write path).
+3. "T2 must check the EFFECTIVE gap on this machine (current setup may already supply rules via a discovered path) before feeding T3; unverified = inconclusive" — lane 1 — **accepted as probe instructions** (inspect live user-level paths read-only), **rejected as contract blocker**: S-003's Given ("our shared homes do not already load") and T2's "feeds T3" clause already encode the effective-gap condition; no behavior/scope/surface change.
+4. "Never overwrite a user-owned AGENTS.md; JSONC merges must preserve comments; merge one marked entry or generate a referenced file" — lane 2 — **accepted as T3 implementation constraints**.
+5. "Record per-source outcomes separately; record producer exit status not pipe status; cite doc version + access date" — lanes 1,2 — **accepted as evidence-discipline for all task reports**.
+
+**Effective verdict: implementable (2/3 lanes; lane-1 deltas are execution-method clarifications subsumed by the contract's outcome requirements).** Spec quality: ready (all lanes).
+
+**Budget:** lineage ordinary oracle EXHAUSTED — 2/2 verdicts, 2/4 attempts. No further readiness/ordinary verdicts this lineage; classification budget (3/6) untouched. Never invent a verdict after exhaustion.
+
+## Task ledger
+
+| Task | Source | Files (expected) | Owner | Status | Evidence |
+|---|---|---|---|---|---|
+| T1 | Plan item 1 | none (read-only; temp-HOME scratch only) | explore probe A | **done** | report received + spot-checked 2026-12-21 — see Findings |
+| T2 | Plan item 2 | none (read-only) | explore probe B | **done** | report received + spot-checked 2026-12-21 — see Findings |
+| T3 | Plan item 3 | scripts/install.sh + .agents/hooks/README.md (conditional) | orchestrator (lane-direct ratified) | **done** | generalized generator + 2 call sites + README section — see Validation |
+| T4 | Plan item 4 | none (validation runs) | orchestrator | **done** | seeded temp-HOME fixture, all assertions PASS — see Validation |
+| T5 | Plan item 5 | docs/spec/opencode-pi-rules-parity.conformance.md | orchestrator | pending | closeout |
+
+Mode note: T1/T2 are Verify-mode investigations (no implementation exists to test); any T3 wiring is Implement mode (validation = recorded fixture runs, no test files expected).
+
+## Findings record — rules-loading per runtime (S-001/S-002, 2026-12-21)
+
+### opencode — S-001
+
+- **Method:** live binary probe (temp HOME via mktemp, real config copied, marker files, storage forensics on opencode.db `instruction_blob`) + official docs + real-config inspection. Probe A session `A50CAD8B-42B6-41A3-B1B6-1EEDC9CC4971`.
+- **Evidence:**
+  - `opencode v2.2.5` at `/Users/bala/.opencode/bin/opencode`.
+  - Live config `~/.config/opencode/opencode.jsonc` top-level keys: `$schema, google, mcp, model, plugin, provider, rp` — **no `instructions` key** (orchestrator spot-check re-verified).
+  - Docs (accessed 2026-12-21): https://opencode.ai/docs/rules/ (pub 2026-11-06) + https://opencode.ai/docs/config/ — project `AGENTS.md` walks up from workspace; global `~/.config/opencode/AGENTS.md`; `CLAUDE.md` only a fallback ("Without a global `~/.config/opencode/AGENTS.md`, it reads `~/.claude/CLAUDE.md`"); `instructions` array accepts files/globs/URLs; **zero mentions of `~/.agents/rules/` or `~/.claude/rules/`** (orchestrator re-fetched and confirmed).
+  - Live probe run 1 (markers in BOTH temp `~/.agents/rules/keryx25-probe.md` and temp global `AGENTS.md`): model replied `AGENTS-LOADED`; storage manifest row contained exactly one source — the global AGENTS.md marker — and **no row anywhere contained the rules-probe marker** → `~/.agents/rules/` is never assembled.
+  - `instructions` array (tilde glob → absolute glob → absolute file): 3/3 runs hung `opencode run` v2.2.5 on this Mac (control without the key returned fast; runs stopped by task ID per retry discipline). Classification: deterministic hang, root cause unattributed → **do not wire via `instructions`**.
+  - Repo plugin `.opencode/plugins/repoprompt-hooks/` is hooks-only; its header states opencode has no model-visible `additionalContext` injection.
+- **Outcome:** `~/.agents/rules/` → **no native mechanism (gap confirmed live + docs)**. Global `~/.config/opencode/AGENTS.md` → **loads (mechanism + path, live-verified)** — absent on this machine today. `instructions` array → mechanism documented but broken-in-practice on v2.2.5/this Mac. Claude-compat → `~/.claude/CLAUDE.md` fallback only (this machine's copy is **empty**, 0 bytes — supersession displaces nothing here); rules dirs are NOT a compat path.
+- **T3 branch: WIRE** — generate `~/.config/opencode/AGENTS.md` (same concat/marker/backup pattern as Codex).
+
+### pi — S-002
+
+- **Method:** read-only grep + live config read + official docs fetch. Probe B session `958A67EE-14D3-4CB7-A3EF-FF9FF53AFC10`.
+- **Evidence:**
+  - Half (a): `install.sh` pi-wiring grep → **0 hits** (orchestrator re-ran: exit 1, no matches). Keryx AGENTS.md deferral verbatim: "...and pi deferred (planned as a `.ts` extension, not yet wired)". Root README Runtime compatibility: pi Rules = "portable" (no note), pi Hooks = "not yet supported".
+  - Half (b): pi installed — `/Users/bala/.local/bin/pi`, `1.1.0`, "pi - AI coding assistant" (badlogic/pi-mono, now earendil-works/pi). `~/.pi/agent/` exists with NO AGENTS.md/CLAUDE.md/SYSTEM.md (orchestrator re-listed: auth.json, bin, crashes.json, extensions, install, models-store.json, npm, pi-subagents, sessions, settings.json, skills, trust.json). Docs (orchestrator re-fetched raw, accessed 2026-12-21): https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/configuration.md — "Pi loads them from the agent directory, the working directory, and its parent directories"; agent dir defaults to `~/.pi/agent`, overridable via `PI_CODING_AGENT_DIR`; **no rules-directory mechanism, no settings key for extra instruction files**. Probe imprecision noted: SYSTEM.md/APPEND_SYSTEM.md are system-prompt modifiers, not context files (does not change the outcome).
+- **Outcome:** workable native mechanism exists (`~/.pi/agent/AGENTS.md`, user-global context file) but our shared homes (`~/.agents/rules/`) are **not** loaded — **effective gap**. Nothing wired today and no user context file present.
+- **T3 branch: WIRE** — generate `~/.pi/agent/AGENTS.md` (honor `PI_CODING_AGENT_DIR` when set at install time).
+
+### Probe hygiene + follow-ups
+
+- Probe A deviations: one temp breadcrumb `/tmp/.keryx25-tmphome-path` (disclosed, removed, orchestrator verified gone); three hung probe runs stopped by task ID. No repo/home mutations; temp HOMEs removed.
+- **Follow-up (out of authorized surface):** root `README.md` Runtime compatibility Rules-row claims "portable" for opencode and pi — contradicted by both findings (neither runtime discovers rules dirs). Recorded here per the plan's scope-boundary note; overseer decides the edit.
+- **Follow-up (operator):** `instructions`-array hang on opencode v2.2.5 — candidate upstream report to sst/opencode.
+- **Operator note:** the generated global AGENTS.md supersedes opencode's `~/.claude/CLAUDE.md` fallback (empty on this machine — no content displaced); documented in the README runtime-support note shipped with T3.
+
+## Validation log (T3/T4, 2026-12-21)
+
+**T3 changes:** `scripts/install.sh` — `generate_codex_rules` generalized to `generate_runtime_rules <target> [cap-bytes] [cap-hint]` (env `RULES_TARGET`/`CAP_BYTES`/`CAP_HINT`; Codex call unchanged in behavior, cap note string preserved byte-for-byte); new call sites for opencode (`~/.config/opencode/AGENTS.md`) and pi (`${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md`); summary line names all three generated files. `.agents/hooks/README.md` — new `### Rules-loading parity per runtime (#25)` subsection (S-003 documentation). `bash -n` PASS; zero stale references (grep exit 1).
+
+**T4 — seeded temp-HOME fixture** (fresh mktemp HOME; seeded: opencode.jsonc with unrelated keys `model: fixture/model`, `theme: fixture-dark`; opencode AGENTS.md = marker-owned STALE body; pi settings.json `{ "fixture": true }`; codex AGENTS.md = foreign no-marker content; run with `--org-repo=/Users/bala/Sites/keryxsolutions`). Backup-before-write ordering verified by code-read: content composed in memory → `copy2` to `.bak` → atomic `os.replace`.
+
+Assertions (all PASS):
+1. `--dry-run` exit 0 + **filesystem snapshot identical before/after** (not output-only) — dry-run non-mutation.
+2. run 1 exit 0 — verbatim: `CONFLICT …/.codex/AGENTS.md (existing content without our marker — merge it elsewhere first) — resolve manually`; `generated …/.config/opencode/AGENTS.md (3 rules, 33393 bytes) (backup: ….bak)`; `generated …/.pi/agent/AGENTS.md (3 rules, 33393 bytes)`; Summary `already-correct=0 linked-or-fixed=69 conflicts=1`.
+3. `cmp` seed vs `.config/opencode/AGENTS.md.bak` → **backup byte-exact**.
+4. Foreign codex file byte-identical (no clobber); pi settings.json byte-identical; opencode.jsonc unrelated keys preserved + plugin entry appended once.
+5. Generated pi file sources = global.md + keryx-private.md + output-format.md (3 rules, matching the linked homes).
+6. run 2 exit 0 — **snapshot identical to post-run-1 (no drift)**; rules lines all `ok …`; marker count stable (2 lines: header + global.md's own marker example citation).
+7. `--uninstall` exit 0 — generated pi + opencode files removed; foreign codex file and unrelated pi settings.json left in place.
+
+Not exercised in fixture: the Codex cap-note branch (fixture codex target was in CONFLICT, so no generation; the refactor passes the identical cap string — pure parameter rename). Temp fixtures removed, removal verified. Full verbatim outputs captured in session (30.8 KB persisted blob `tool-results/bxrkrdz3h.txt`); rules-relevant lines recorded above.
