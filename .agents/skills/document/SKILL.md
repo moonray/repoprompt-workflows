@@ -92,6 +92,7 @@ Corpus procedure:
 3. Report drift for current-state docs with doc claim, code state, proposed fix, and basis.
 4. Report contract conflicts with doc side and code side; do not edit.
 5. Report dangling references to removed or renamed symbols, paths, or parameters.
+6. Flag volatile counts in living docs (current-state, index, agent-steering): a cardinality whose referent grows independently of the doc containing it — files in a directory, tests, entity rows, doc line/section counts. Remediate by intent, never by updating the number: name the status the count gestures at (committed / fixed reference / accumulating / frozen evidence) and propose the intent-preserving phrase without the number. Skip legitimately fixed counts: policy or retention numbers (the number IS the contract), frozen evidence inside dated records, maintained-by-design ledger content carrying an explicit update procedure, and stable identifier ranges.
 
 #### Keep a progressive-disclosure docs index
 
@@ -101,6 +102,7 @@ Docs are only useful if agents (and humans) can find them. Maintain a single con
 - Each entry is a one-line summary plus a link to the detail doc; keep entries brief — the index is the entry point, not the content.
 - In change-driven runs, when a doc is added, renamed, or removed, keep the index in sync: an added doc gains a one-line summary plus link, a renamed doc's entry is updated, a removed doc's entry is dropped — the index and the docs never drift.
 - Do not fold detail into the index — it points to it. Large reference docs (>~300 lines) should carry their own table of contents.
+- Index entries never carry counts of the indexed content (shots, lines, entries) — a count is the fastest-drifting line in the file; the one-line summary carries the intent instead.
 
 Treat the index like any other current-state doc for basis and apply rules: an index edit must trace to a real doc that exists, and is dry-run unless `apply` is enabled.
 
@@ -210,6 +212,7 @@ Always report: **Mode** (`code` or `intent`); effective **scope** (code) or **wi
 - **Mission-echo items**: `{doc, location, duplicated_claim, pointer_edit, basis}` — the proposed replacement points to the anchor by path.
 - **Intent-lag items**: `{anchor, new_capability, recommendation}` when a change crosses a capability boundary — the capability class is uncovered by the anchor; in-class additions behind a covered class produce none.
 - **Altitude-defect items** (code mode, draft only): `{anchor, anchor_claim, draft_edit, rationale}` when a run exposes instance enumeration or internal IDs in the anchor — the draft generalizes to the capability class and is never landed.
+- **Volatile-count items**: `{doc, location, count, intent, replacement, basis}` — the replacement preserves the count's intent without the number; skip-classified counts (policy, frozen dated evidence, maintained ledgers, identifier ranges) are not reported.
 - **Index updates** (change-driven runs): `{index_doc, action, entry, summary, link, basis}` when a doc is added, renamed, or removed.
 - **Unsupported**: `{doc, location, claim, what_basis_was_sought}` — no edit produced.
 
