@@ -43,6 +43,11 @@ Tests get written to increase coverage or restate implementation details rather 
 - **When** layer selection runs
 - **Then** the lowest layer that faithfully reproduces the risk is picked (unit/core > component/service > fs/db/wire > raw fixtures > provider/adapter > end-to-end/smoke)
 
+### Scenario: Generated executable/parsed artifacts get a parser oracle
+- **Given** a change that generates or edits an executable/parsed artifact (JS, CSS, HTML, plist, config grammar)
+- **When** layer selection picks the oracle
+- **Then** a faithful oracle includes the cheapest available parser for that artifact (`node --check` for JS; brace-balance plus `var(--x)` defined-token checks for CSS; `plutil -lint` for plists); source-pattern tests alone are named insufficient; when no checker exists on the machine, the skip is recorded with a reason
+
 ### Scenario: Exact observable outcomes are asserted
 - **Given** a test under review
 - **When** the core rules are applied

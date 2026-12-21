@@ -65,6 +65,8 @@ Use the lowest layer that faithfully reproduces the risk:
    - Do not rely on end-to-end tests as the only protection for deterministic logic.
    - Keep smoke checks short, opt-in if they need credentials/network/live services, and clear about prerequisites.
 
+**Generated executable/parsed artifacts:** when the change generates or edits an executable or parsed artifact — JS, CSS, HTML, plist, config grammar — a faithful oracle includes the cheapest available parser for that artifact (`node --check` for JS; brace-balance plus `var(--x)` defined-token checks for CSS; `plutil -lint` for plists). Source-pattern (string-presence) tests alone are insufficient for generated executable artifacts: they cannot catch the syntax or reference errors the artifact carries. When no checker exists on the machine, skipping is allowed only with a recorded reason — the checker's absence is a recorded decision, not an unexamined default.
+
 ## Trust-boundary focus
 
 Before finalizing what to test, identify the **trust boundaries** the behavior crosses and make sure each one has coverage. A trust boundary is a place where data or control passes between trust levels or external systems:
