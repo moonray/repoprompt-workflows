@@ -16,14 +16,15 @@ Each of opencode and pi carries a documented or live-tested answer for whether c
 
 ### S-002 — pi answer, evidenced
 - **When** the findings are read
-- **Then** pi has an answer grounded in its current unwired state (expected: non-goal — nothing loads rules because nothing is wired; cite the documented deferral) unless investigation shows otherwise
+- **Then** pi has an answer with both halves evidenced: (a) this repo's wiring state — nothing installed for pi, citing the documented deferral; and (b) pi's own native instruction/rules discovery — authoritative documentation cited (or a read-only probe) naming whether pi loads AGENTS.md-family or rules files from any shared home. Outcome: rules load (mechanism + path named), or they do not (precisely why)
 
 ### S-003 — gap handling matches the evidence
-- **Given** a confirmed gap for a runtime that HAS a workable rules mechanism
+- **Given** a confirmed gap for a runtime that HAS a workable rules mechanism our shared homes do not already load
 - **When** the change is read
-- **Then** `scripts/install.sh` wires it with the family guarantees (idempotent, backup-first, dry-run honored, no duplicate entries) and the README runtime-support section documents it
-- And for a runtime with no workable mechanism (or not yet wired at all): a recorded non-goal with reason in the README runtime-support section
+- **Then** `scripts/install.sh` wires it with the family guarantees (idempotent, backup-first, dry-run honored, no duplicate entries) and the runtime-support section of `.agents/hooks/README.md` documents it
+- And for a runtime with no workable mechanism (or rules already loading, or nothing wired and no mechanism to wire): a recorded non-goal/no-gap note with reason in that same section
 - And the outcome for each runtime matches its evidence (no wiring shipped where the answer was "loads already" or "no mechanism")
+- And the rule applies identically to opencode and pi — rules-parity wiring in install.sh is in scope for either; the Non-goals exclusion covers only pi's hooks/extension surface
 
 ### S-004 — findings recorded and linked
 - **When** the change is read
@@ -38,7 +39,7 @@ Each of opencode and pi carries a documented or live-tested answer for whether c
 
 ## Non-goals
 
-No new runtime integrations beyond rules parity (no hooks, skills, or workflow changes); no pi implementation (the `.ts` extension remains its own future work — this issue only records the answer).
+No new runtime integrations beyond rules parity (no hooks, skills, or workflow changes); no pi hooks/`.ts` extension work (that surface remains its own future issue — pi's involvement here is at most install.sh rules parity per S-003, plus the recorded answer).
 
 ## Open Questions
 
