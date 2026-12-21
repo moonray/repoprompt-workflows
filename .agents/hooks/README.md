@@ -16,6 +16,7 @@ Canonical hook scripts that enforce the rules in [`../rules/global.md`](../rules
 | `doc-freshness-reminder.py` | reminder | PostToolUse:Bash\|edit | Nudges the `document`-skill drift audit when a tracked work item is closed — shell close shapes (`tw.py`/`$TW`/`issue.sh`/`close.sh`/`gh issue close`) or a file-backend frontmatter flip to `status: closed` — so doc freshness is part of closeout, not a later user prompt. Fails open. |
 | `oracle-review-reminder.py` | reminder (detection-gated, one-shot) | PostToolUse:Bash\|edit\|roster/oracle tools | At a successful `git commit`, nudges ONE oracle review pass when the session's change set is substantial (≥3 distinct non-doc files edited, or any `docs/spec`/`docs/plans/` write) and no `ask_oracle` call was observed — chat-mining showed ad-hoc sessions skip oracle unless a workflow gate forces it; this puts the trigger at the wrap-up moment. Registered on the roster/oracle matcher group but acts on `ask_oracle` names only (consult marker; any outcome counts — transport failure ≠ skip). Fails open. |
 | `spec-accuracy-reminder.py` | reminder | PostToolUse:edit | Nudges a same-session spec-accuracy check when an operational doc (`.agents/slash/*.md` runbook, `docs/procedures/*.md`, `docs/operations/*.md`) is edited in a repo with a `docs/spec/` dir — fix or flag any spec (or conformance matrix) still describing the OLD behavior, now, while the change context is fresh; silent on positively spec-less repos, READMEs, non-watched paths, and failed edits. Fills the change-time direction the sibling hooks leave open (spec-quality owns spec-edit quality, doc-freshness owns item-close audits). Fails open. |
+| `decision-filing.py` | filer (fails open) | SessionEnd | When a session ends carrying an unanswered decision request — an ask_user-style tool ask left unanswered (per the resolution predicate in [`docs/spec/decision-filing.md`](../../docs/spec/decision-filing.md)), or a decision ask in the session's final assistant text (≥2 labelled options + recommendation marker + decision context) — files ONE `type:decision` track-work item via the tw CLI, and only in repos whose root carries `.agents/track-work.config.md` (the CLI's own tracked-repo rule). Dedup by session+ask signature behind a write-ahead flock claim (`~/.local/state/decision-filing/state.json`, `$DECISION_FILING_STATE` test seam); any filing failure appends exactly one durable record to `<repo>/.agents/decisions-pending.log` and never retries — the log's gitignore status is repo-owner policy. Silent on normal endings; fails open everywhere. |
 
 ### Runtime support for the test-quality Stop gate (#2)
 
@@ -24,6 +25,12 @@ Canonical hook scripts that enforce the rules in [`../rules/global.md`](../rules
 - **opencode — documented-unsupported.** Its Stop equivalent (`session.idle`) fires after the turn ends and cannot block; the plugin logs a reactive warn only. The absence of the gate is documented here, in the plugin mapping, and in the spec — never a silent run-only clear.
 
 Two are reminders rather than hard gates because the matching discipline is a Skill with no shell command a hook can observe run; the downstream closeout gates (review-quality revalidation, the conformance matrix) remain the backstops.
+
+### Runtime support for the decision-filing SessionEnd hook (#49)
+
+- **Claude Code — wired.** SessionEnd registration in `scripts/install.sh` and the manual block below; the hook is silent and needs no decision authority, so there is nothing to block.
+- **Codex / opencode — not wired by this change.** Their hook adapters (`.codex/hooks.json`, the `.opencode/plugins/` package) have no session-end registration here: those adapter files are outside this change's scope, and no verified SessionEnd equivalent exists on those runtimes to register against. The script itself is runtime-agnostic Python on stdin — wiring it elsewhere later needs only a session-end event whose payload carries `session_id`, `transcript_path`, and `cwd`.
+- **Fallback log policy.** `<repo>/.agents/decisions-pending.log` is the durable human/tooling pickup when filing fails; whether a repo gitignores or commits it is repo-owner policy — this change adds no ignore rules.
 
 ## Scope: repo-scoped vs global
 
@@ -59,7 +66,7 @@ Link each script, then merge the registration block into `~/.claude/settings.jso
 ```bash
 REPO="$(pwd)"   # run from the repo root
 mkdir -p "$HOME/.claude/hooks"
-for s in test-quality-reminder spec-quality-reminder spec-accuracy-reminder spec-conformance-gate delegation-reminder chrome-gate ci-push-gate model-roster-reminder doc-freshness-reminder oracle-review-reminder; do
+for s in test-quality-reminder spec-quality-reminder spec-accuracy-reminder spec-conformance-gate delegation-reminder chrome-gate ci-push-gate model-roster-reminder doc-freshness-reminder oracle-review-reminder decision-filing; do
   ln -sfh "$REPO/.agents/hooks/$s.py" "$HOME/.claude/hooks/$s.py"
 done
 ```
@@ -89,12 +96,15 @@ Then ensure `~/.claude/settings.json` contains these registrations (merge into a
     ],
     "Stop": [
       { "matcher": "*", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/test-quality-reminder.py\"" }] }
+    ],
+    "SessionEnd": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/hooks/decision-filing.py\"" }] }
     ]
   }
 }
 ```
 
-To remove: delete those ten symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
+To remove: delete those eleven symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
 
 ## Known limits
 

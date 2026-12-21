@@ -167,6 +167,7 @@ regs = [
     {"event": "PostToolUse", "matcher": _ROSTER,           "command": 'python3 "$HOME/.claude/hooks/model-roster-reminder.py"'},
     {"event": "PostToolUse", "matcher": _ROSTER,           "command": 'python3 "$HOME/.claude/hooks/oracle-review-reminder.py"'},
     {"event": "Stop",        "matcher": "*",             "command": 'python3 "$HOME/.claude/hooks/test-quality-reminder.py"'},
+    {"event": "SessionEnd", "matcher": "*",             "command": 'python3 "$HOME/.claude/hooks/decision-filing.py"'},
     {"event": "PreToolUse", "matcher": "^mcp__chrome-devtools__", "command": 'python3 "$HOME/.claude/hooks/chrome-gate.py"'},
     {"event": "PreToolUse", "matcher": "Bash",           "command": 'python3 "$HOME/.claude/hooks/ci-push-gate.py" gate'},
 ]
