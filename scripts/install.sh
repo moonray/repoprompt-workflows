@@ -157,6 +157,7 @@ regs = [
     {"event": "PostToolUse", "matcher": "Bash|Skill", "command": 'python3 "$HOME/.claude/hooks/test-quality-reminder.py"'},
     {"event": "PostToolUse", "matcher": "Bash",          "command": 'python3 "$HOME/.claude/hooks/doc-freshness-reminder.py"'},
     {"event": "PostToolUse", "matcher": "Bash",          "command": 'python3 "$HOME/.claude/hooks/oracle-review-reminder.py"'},
+    {"event": "PostToolUse", "matcher": "Bash",          "command": 'python3 "$HOME/.claude/hooks/design-drift-reminder.py"'},
     {"event": "PostToolUse", "matcher": "Bash",          "command": 'python3 "$HOME/.claude/hooks/ci-push-gate.py" record'},
     {"event": "PostToolUse", "matcher": _ANCHORED_EDIT,   "command": 'python3 "$HOME/.claude/hooks/spec-quality-reminder.py"'},
     {"event": "PostToolUse", "matcher": _ANCHORED_EDIT,   "command": 'python3 "$HOME/.claude/hooks/spec-accuracy-reminder.py"'},

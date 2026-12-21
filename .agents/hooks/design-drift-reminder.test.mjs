@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -198,4 +198,28 @@ test("classification is by command, not message prose", () => {
   const r = repo();
   commit(r, { "components/x.tsx": "x" });
   assert.match(run(commitEvt('git commit -m "redesign the page render path"', undefined, r)), /DESIGN DRIFT/);
+});
+
+// --- S-005: wiring is complete and idempotent ---
+
+test("real install into a clean fixture twice registers the hook exactly once", () => {
+  // Defect this guards: a registration merge that appends per run duplicates
+  // the entry on every install (and a missing regs row leaves the hook
+  // unregistered entirely) — the family wiring rule (install.sh regs entry
+  // AND README manual block) only holds when the merge is idempotent.
+  const INSTALL = new URL("../../scripts/install.sh", import.meta.url).pathname;
+  const REPO = path.resolve(path.dirname(INSTALL), "../..");
+  const home = mkdtempSync(path.join(tmpdir(), "designdrift-home-"));
+  for (let i = 0; i < 2; i++) {
+    const r = spawnSync("bash", [INSTALL], {
+      cwd: REPO, encoding: "utf8", timeout: 120000,
+      env: { ...process.env, HOME: home },
+    });
+    assert.equal(r.status, 0, `install.sh run ${i + 1} failed: ${r.stderr}`);
+  }
+  const settings = JSON.parse(readFileSync(path.join(home, ".claude", "settings.json"), "utf8"));
+  const cmds = (settings.hooks?.PostToolUse || []).flatMap((e) => (e.hooks || []).map((h) => h.command));
+  const hits = cmds.filter((c) => c.includes("design-drift-reminder.py"));
+  assert.equal(hits.length, 1, `expected exactly 1 registration, got ${hits.length}: ${JSON.stringify(hits)}`);
+  assert.equal(hits[0], 'python3 "$HOME/.claude/hooks/design-drift-reminder.py"');
 });
