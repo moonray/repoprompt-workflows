@@ -48,3 +48,9 @@ RepoPrompt CE ships a first-class CLI: `rpce-cli` (typically `/usr/local/bin/rpc
 The RPCE `history` tool's `search` takes one literal, case-insensitive substring; boolean operators are not interpreted. A query like `lesson OR takeaway` searches for that exact string — in live verification it matched nothing but probe sessions whose own subtitles happened to contain it. Two independent mining probes hit this before it was named.
 
 **Do:** search one term at a time — fan out separate single-term queries (`lesson`, then `takeaway`) when the intent is alternatives, and never trust a multi-term query's results (a false negative when the literal string is absent, a false positive when it appears verbatim).
+
+## 6. Install agent tooling only from verified official sources
+
+Lookalike agent-tooling repos exist in the wild: a 2026-12-12 harvest of shared GitHub links surfaced fake Claude Code repositories whose names and descriptions mirror the real ones. An agent (or operator) following a shared link to "the CLI" can land a lookalike without noticing.
+
+**Do:** install or update agent tooling only from the vendor's documented official source (verified domain or the vendor's own docs), never from a link found in harvested content.
