@@ -53,7 +53,7 @@ Unless the user explicitly chooses `quick` / `standard` / `deep` at intake, sele
 **Presets:**
 
 - **Quick** — one zone; correctness + thermo-nuclear; no verification.
-- **Standard** — partitioned zones; correctness + thermo-nuclear + surface lenses; verification only for a contested P0; one single-lane `ask_oracle` review (Review & Refine pick, per `model-routing`'s lane economy) over the diff summary.
+- **Standard** — partitioned zones; correctness + thermo-nuclear + surface lenses; verification only for a contested P0; one full-group `ask_oracle` review over the diff summary — every configured lane answers, and the only override form is the lane-1 primary swap (`ask_oracle`'s `model` override, new conversation only), per `model-routing`'s lane economy.
 - **Deep** — fine-grained zones; full lens matrix; adversarial verification of all P0/high-severity findings; an `ask_oracle` review lane is included.
 
 ---
