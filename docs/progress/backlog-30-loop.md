@@ -3,7 +3,7 @@
 ## Metadata
 
 - **lineage:** 30 · **epoch:** E1 · **invocation mode:** orchestrated (escalation principal: orchestrator; brief issuer: `backlog-overseer-launch`)
-- **lifecycle state:** live · **pipeline phase:** phase-2-readiness (oracle verdict 1 consumed — majority blocked; contract maintenance applied; re-readiness pending)
+- **lifecycle state:** paused (live session, awaiting overseer steer; blocked-condition recorded below) · **pipeline phase:** phase-2-readiness-BLOCKED (re-verdict transport dead; budgets exhausted)
 - **repo root:** /Users/bala/Sites/repoprompt-workflows · **branch:** `backlog/30-generated-artifact-guardrails` (pre-existing; brief forbids worktree/branch creation or switching)
 - **HEAD at init:** `8872798fa4ff726ca643d7291349dd4c08b2782f`
 - **base_sha:** `c552eb3` (reachable from branch ✓) · **implementation_base_sha:** `aee945c` (reachable ✓)
@@ -50,8 +50,8 @@ Plus global hard rules: minimalism, no AI-attribution lines, stable identifiers.
 | key | verdicts allowed | attempts allowed | verdicts spent | attempts spent | status |
 |---|---|---|---|---|---|
 | `rpw30:gag@aee945c` (readiness) | 1 | 2 | 1 | 1 | CONSUMED — 3-lane group, majority blocked (2 blocked / 1 implementable) |
-| lineage-30 ordinary ceiling (orchestrated) | 2 | 4 | 1 | 1 | 1 verdict / 3 attempts remain |
-| `rpw30:gag@<post-maintenance-commit>` (re-readiness) | 1 | 2 | 0 | 0 | anticipated — key persisted when transported |
+| lineage-30 ordinary ceiling (orchestrated) | 2 | 4 | 1 | 4 | TRANSPORT-EXHAUSTED — verdict 1 = first consult (3 lanes); attempts 2–4 = 2× ask_oracle mode-gate + both were counted under the 5ef3df3 key |
+| `rpw30:gag@5ef3df3` (re-readiness; spec blob 67ef5cc, plan blob 2af4d62, both self-verified) | 1 | 2 | 0 | 2 | EXHAUSTED — both transports mode-gate rejected (`ask_oracle` "only available during discovery or agent mode runs"), no verdict delivered |
 | lineage-30 classification ceiling | 3 | 6 | 0 | 0 | open |
 
 ## Readiness (inline deterministic gate — authoritative unless oracle contradicts)
@@ -130,9 +130,32 @@ Plus global hard rules: minimalism, no AI-attribution lines, stable identifiers.
 | init | `git rev-parse aee945c:docs/spec/generated-artifact-guardrails.md` | `524b0a80f9dc4c70605fb994c23f84de9899c569` |
 | init | `git rev-parse aee945c:docs/plans/generated-artifact-guardrails.md` | `18a3227d206083e2e96b392f3889971ba298a246` |
 | init | `git rev-parse HEAD:<both paths>` | identical to contract blobs |
+| readiness | `ask_oracle` (3-lane group, tuple aee945c) | completed — L1 blocked, L2 implementable, L3 blocked (reconciled above) |
+| maintenance | python assertion-edits via Bash (after 2× MCP apply_edits routing rejection) | 4/4 replacements applied, verified |
+| maintenance | `git add <3 scoped paths> && git commit` | `5ef3df3` — 3 files changed, 145 insertions(+), 4 deletions(-); tree clean after |
+| re-readiness | `ask_oracle` continue new-chat-D29B0D (tuple 5ef3df3) | REJECTED ×2 — "only available during discovery or agent mode runs" (deterministic; budget exhausted) |
 
-**Last safe checkpoint:** initialization_complete (no implementation writes yet).
+**Last safe checkpoint:** commit `5ef3df3` — contract maintenance complete + verified; readiness re-verdict pending (blocked). No implementation writes exist.
 **Resume instruction:** re-verify branch/HEAD, re-run `git status --porcelain=v1`; if clean and this doc's last phase is `phase-2-readiness`, re-verify spec/plan blobs and continue readiness (inline gate → oracle verdict).
+
+## Blocked condition (persisted while session live — awaiting steer)
+
+**What:** Phase 2 re-readiness verdict for tuple `rpw30:gag@5ef3df3` cannot be obtained this epoch.
+
+**Evidence (all self-observed, timestamped this run):**
+1. `ask_oracle` (continue chat new-chat-D29B0D): rejected — "Tool 'ask_oracle' is only available during discovery or agent mode runs." (attempt 1)
+2. Identical unchanged retry: identical rejection (attempt 2 — deterministic).
+3. Corroboration (same RPCE layer, same window-death): `apply_edits` ×2 "no live window currently matches it" (routing affinity lost); `read_file` ×2 "No tab context is bound" — all RPCE domain tools lost their binding after the first oracle group completed. Bash + git unaffected (all writes/commits landed via that route).
+4. Budget: tuple key `rpw30:gag@5ef3df3` = 2/2 attempts, 0/1 verdicts → exhausted. Lineage = 4/4 attempts → transport-exhausted. `degraded_ok: false` → inline-only proceeding prohibited. Never invent a verdict after transport exhaustion.
+
+**State of work:** initialization ✓; first oracle verdict (3 lanes) ✓; reconciliation ✓; contract maintenance committed `5ef3df3` (fixes unanimously prescribed by the lanes) ✓; inline deterministic gate PASS on `5ef3df3` ✓; NO tests, NO code, NO implementation writes (blocked at readiness, per workflow). Issue status/labels untouched.
+
+**Overseer options (decision request delivered with terminal report):**
+- **A (recommended): new epoch E2** with fresh oracle budget for `rpw30:gag@5ef3df3` — re-verify readiness (1 verdict), then implement T1–T7. Clean gate compliance; costs one consult.
+- **B: authorization amendment** explicitly accepting the first verdict's prescribed resolutions as satisfying readiness for `5ef3df3` (degraded acceptance) — epoch could continue lane-direct in a live session. Faster; weakens per-tuple verdict discipline.
+- **C (not recommended): roll back `5ef3df3`** — restores the unanimously-blocked original contract.
+
+**Resume instruction (for any successor epoch):** re-verify branch `backlog/30-generated-artifact-guardrails`, expect HEAD `5ef3df3` (or its descendant if maintenance was rolled back — verify blobs against this doc), tree clean except progress path; re-verify oracle transport liveness BEFORE readiness transport; inline gate result for `5ef3df3` is recorded PASS above; do not re-run the first consult's findings (already applied); implementation is T1–T7 of `docs/plans/generated-artifact-guardrails.md` @ blob `2af4d62`.
 
 ## Context exception log
 
