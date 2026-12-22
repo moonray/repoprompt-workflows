@@ -17,7 +17,7 @@ Implementation audited: `.agents/skills/model-routing/SKILL.md` (canonical guida
 | Constraints | Workspace portability — no repo-specific paths, no live setting values baked in | Conformed | full-text scan of `model-routing/SKILL.md` | names setting keys (`:35`) but no current values; grep for repo paths: 0 matches |
 | Constraints | Roles are the stable interface; models are replaceable data | Conformed | `model-routing/SKILL.md:14`, `:35` | call sites reference roles, never model names |
 | Scenarios | S-001 Canonical dated block | Conformed | `model-routing/SKILL.md:12–19` | three roles with model/effort/rationale + as-of date on `:14` |
-| Scenarios | S-002b Lane count matches consultation shape (lane economy) | Conformed | `model-routing/SKILL.md` "Lane count by consultation shape" block + the Lane economy invariant; call sites: `Deep-Review.md` standard preset (single-lane), `oracle-review-reminder.py` NUDGE (defers to the skill) | added 2026-11-05; full-group fanout reserved for disagreement-valued consultations |
+| Scenarios | S-002b Lane count matches consultation shape (lane economy) | Conformed | `model-routing/SKILL.md` "Lane count by consultation shape" block + the Lane economy invariant; call sites: `Deep-Review.md` standard preset (lead-lane override), `oracle-review-reminder.py` NUDGE (defers to the skill) | added 2026-11-05; full-group fanout reserved for disagreement-valued consultations; S-002b Then reworded 2026-12-21 to match the #19 live-verified override semantics (lead-lane swap, never lane-count reduction) |
 | Scenarios | S-002 Verdicts route to Review & Refine, cross-family | Conformed | `model-routing/SKILL.md:18`, `:24` (cross-family invariant), `:31` (verdict mapping); call sites: `Spec.md` Phase 6, `Backlog.md` §3a gate 2, `Loop.md` Phase 2 step 5 | |
 | Scenarios | S-003 Generation routes to Context & Discovery | Conformed | `model-routing/SKILL.md:17`, `:32`, `:35` (`models.planning_model` mirror) | |
 | Scenarios | S-004 Escalation bounded to the stuck sub-task | Conformed | `model-routing/SKILL.md:19`, `:25`, `:33`; call sites: `Loop.md` Escape hatches (Repeated P0/P1), `Deep-Review.md` Phase 4 | escalation only at the calling workflow's repeat threshold |
@@ -29,7 +29,7 @@ Implementation audited: `.agents/skills/model-routing/SKILL.md` (canonical guida
 | Proposed Surface | Recommendation table fields | Conformed | `model-routing/SKILL.md:16–20` | Role/Model/Effort/Rationale columns; as-of date `:14` |
 | Proposed Surface | Re-evaluation triggers | Conformed | `model-routing/SKILL.md:37–42` | all four trigger classes from the spec |
 | Proposed Surface | Report block | Conformed | `model-routing/SKILL.md:54–58` |
-| Proposed Surface | Backend session role tiers | Conformed | `model-routing/SKILL.md` "Backend session roles" | added 2026-12-21 | |
+| Proposed Surface | Backend session role tiers | Conformed | `model-routing/SKILL.md` "Backend session roles" | added 2026-12-21 |
 
 ## Coverage proof
 

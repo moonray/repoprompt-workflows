@@ -41,7 +41,7 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 ### S-002b: Lane count matches consultation shape (lane economy)
 - **Given** an agent about to consult the oracle, with the role picked per S-002/S-003/S-004
 - **When** it chooses whether to pass a `model` override (one lane) or consult the full oracle group (no override)
-- **Then** routine single-opinion work (review passes, hook-nudged standard reviews, spec cross-checks, readiness/clarity verdicts) passes the Review & Refine model override for a single lane, while consultations whose value is independent disagreement (contested P0s, tie-breaks, escalation cross-checks, deep-review lanes) use the full group — a full-group fanout is never the unthinking default
+- **Then** routine single-opinion work (review passes, hook-nudged standard reviews, spec cross-checks, readiness/clarity verdicts) passes the Review & Refine model as the lead-lane override, while consultations whose value is independent disagreement (contested P0s, tie-breaks, escalation cross-checks, deep-review lanes) use the full group — a full-group fanout is never the unthinking default
 
 ### S-003: Generation consultations route to Context & Discovery
 - **Given** an agent consulting the oracle to generate or synthesize (draft from a source request, deep plan, discovery synthesis)
@@ -70,13 +70,13 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 
 ### S-008: Detection is surfaced, not silently absorbed
 - **Given** an agent observes a roster, a provider model list, a release note, or benchmark news showing a generation newer than the table's as-of picks (or a pick gone missing)
-- **When** the observation is made
+- **When** the observation is made about drift in the table's picks or a backend role-label default
 - **Then** the agent surfaces the drift to the user and suggests re-evaluation — it does not silently route stale picks or silently re-point settings
 
 ### S-009: Backend sessions route by role-label tier
 - **Given** an agent dispatching a delegated child session (`agent_run`, `create_session`) and choosing its model
-- **When** the task is read-only analysis (probe, narrow investigation, prose/report deliverable) or implementation-heavy work
-- **Then** read-only analysis dispatches under a cheap-tier role label (`explore`, `design`) and implementation-heavy work under a full-tier label (`engineer`, `pair`), letting each label's default model follow; a compound `model_id` is pinned only when the tier default is wrong for the task, with the reason recorded
+- **When** the task is narrow read-only analysis (probe, self-contained investigation, prose/report deliverable) or implementation work (including code edits)
+- **Then** the narrow read-only analysis dispatches under a cheap-tier role label (`explore`, `design`) and the implementation work under a full-tier label (`engineer`, `pair`), letting each label's default model follow; a compound `model_id` is pinned only when the tier default is wrong for the task, with the reason recorded in the dispatch prompt or work record
 
 ## Proposed Surface
 
@@ -96,7 +96,7 @@ New major model release or roster change; pricing change (especially cached-inpu
 The three-role block (role: model (effort) — rationale) produced on every (re-)evaluation.
 
 ### Backend session role tiers
-Tier rule for delegated child sessions: cheap tier (`explore`, `design`) for read-only probes, narrow investigations, and prose/report deliverables; full tier (`engineer`, `pair`) for implementation. Current label defaults verified via `agent_manage` `list_agents`; the roster-reminder hook does not cover backend providers.
+Tier rule for delegated child sessions: cheap tier (`explore`, `design`) for narrow read-only analysis; full tier (`engineer`, `pair`) for implementation work including code edits. Tiers reflect current default config — confirm via `agent_manage` `list_agents`. The roster-reminder hook compares `gpt-*` and `claude-*` ids only, so role-default drift in other families (e.g. GLM) needs manual `list_agents` re-verification.
 
 ## Open Questions
 1. Should re-evaluation auto-apply runtime-setting changes when the user has pre-approved the exact keys? Recommendation: no — keep propose-only; settings are user-owned and a proposal diff is cheap to apply.

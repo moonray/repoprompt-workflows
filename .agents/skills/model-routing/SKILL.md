@@ -36,20 +36,20 @@ Lane lead by consultation shape (the override picks who leads lane 1, not how ma
 - **Lead-lane override** (pass a settings-shaped id via `ask_oracle`'s `model` override, new conversation only): swaps lane 1's primary — the lead lane — to the named model; the other configured lanes still answer, at the same N-lane cost. Fits routine review passes, hook-nudged standard-depth reviews, spec cross-checks, readiness/clarity verdicts — whenever you want a specific model, e.g. the cross-family Review & Refine pick, leading the consult.
 - **Full group** (no override): contested P0 findings and tie-breaks where lanes may disagree, escalation cross-checks, deep-review lanes, and any consultation whose whole point is independent disagreement. This is also what every consult runs today — the override changes who leads lane 1, not how many lanes answer (#19).
 
-RPCE wiring: `models.planning_model` mirrors Context & Discovery; `models.additional_oracle_models` carries the Review & Escalation picks; on a new conversation only (rejected on continuation), `ask_oracle`'s model override takes a provider-qualified settings-shaped id — the raw-value form stored in `models.*` (live-verified 2026-11-09, #19, for ids present in `models.*`: `claude_code__claude-opus-5-5:medium` accepted, visibly swapping lane 1's primary to Claude Opus 5.5; `codex_custom_gpt-6.1-sol-high` accepted — lane 1's default, so application vs ignore is indistinguishable in that row; unconfigured compound ids untested) — and it rejects bare catalog ids (`claude-opus-5-5`, `gpt-6.1-sol-high`) with `Oracle lane 1 uses unavailable model '<Display Name>'` even when the group serves them. Workflows and skills reference roles, not model names, so a re-evaluation rewrites this one table and no call sites.
+RPCE wiring: `models.planning_model` mirrors Context & Discovery; `models.additional_oracle_models` carries the Review & Escalation picks; on a new conversation only (rejected on continuation), `ask_oracle`'s model override takes a provider-qualified settings-shaped id — the raw-value form stored in `models.*` (live-verified 2026-11-09, #19, for ids present in `models.*`: `claude_code__claude-opus-5-5:medium` accepted, visibly swapping lane 1's primary to Claude Opus 5.5; `codex_custom_gpt-6.1-sol-high` accepted — lane 1's default, so application vs ignore is indistinguishable in that row; unconfigured compound ids untested) — and it rejects bare catalog ids (`claude-opus-5-5`, `gpt-6.1-sol-high`) with `Oracle lane 1 uses unavailable model '<Display Name>'` even when the group serves them. Workflows and skills reference roles, not model names, so a re-evaluation rewrites this one table and no call sites. Catalog lag bites: on 2026-12-21 `app_settings` accepted `claude_code__claude-opus-5-6:medium` while oracle dispatch rejected it (`Oracle lane 2 uses unknown model`) — the Review lane stays wired to `claude_code__claude-opus-5-5:medium` until the RPCE catalog serves 5.6; settings-write acceptance is not dispatch resolution (live-verified 2026-12-21).
 
 ## Backend session roles
 
 Oracle lanes above cover consultations. Delegated child sessions (`agent_run`, `create_session`) pick a model by role label — a layer the table does not govern. Route by tier:
 
-- **Cheap tier — `explore`, `design`:** read-only probes, narrow self-contained investigations, prose/report deliverables. Dispatch these proactively; the tier exists so breadth is cheap.
-- **Full tier — `engineer`, `pair`:** multi-step implementation, code edits, anything where weak per-turn reasoning costs more in retries than the tier saves.
-- Choose the role whose contract fits; the label's default model follows (verify current defaults with `agent_manage` `list_agents`). Pin a compound `model_id` only when a tier default is wrong for the task, and say why.
-- The `model-roster-reminder` hook tracks consultation providers only — after a backend-provider generation bump, re-verify role defaults yourself via `list_agents`.
+- **Cheap tier — `explore`, `design`:** read-only probes, narrow self-contained investigations, prose/report deliverables.
+- **Full tier — `engineer`, `pair`:** implementation work, including code edits.
+- Choose the role whose contract fits the task, not the reasoning difficulty; the label's default model follows. Tiers reflect current default config, not the labels themselves — verify with `agent_manage` `list_agents`. Pin a compound `model_id` only when a tier default is wrong for the task, and record why in the dispatch prompt or work record.
+- Drift boundary: the `model-roster-reminder` hook compares `gpt-*` (codex cache) and `claude-*` (CC catalog) ids only — other families (e.g. GLM) go unmonitored in oracle lanes and role defaults alike, so after any backend-provider release, re-verify role defaults via `list_agents`.
 
 ## Detect and suggest
 
-Whenever you observe the runtime model roster (`app_settings` `models.*` options, `agent_manage`), a provider's model list or release note, or benchmark news showing a generation newer than this table's as-of picks — surface it to the user and suggest this skill's re-evaluation. Never silently route stale picks, and never silently re-point settings. On Claude Code, Codex, and opencode, the `model-roster-reminder` hook performs this comparison automatically on roster-surfacing tool calls and stays silent unless it detects drift; treat its nudge as a trigger for the re-evaluation procedure below.
+Whenever you observe the runtime model roster (`app_settings` `models.*` options, `agent_manage`), a provider's model list or release note, or benchmark news showing a generation newer than this table's as-of picks, or `agent_manage` `list_agents` showing a backend role-label default gone stale — surface it to the user and suggest this skill's re-evaluation. Never silently route stale picks, and never silently re-point settings. On Claude Code, Codex, and opencode, the `model-roster-reminder` hook performs this comparison automatically on roster-surfacing tool calls and stays silent unless it detects drift; treat its nudge as a trigger for the re-evaluation procedure below.
 
 ## Re-evaluation
 
@@ -62,7 +62,7 @@ Re-evaluate when any trigger fires:
 
 Procedure:
 
-1. Verify the roster first — recommend only models the runtime actually offers, at effort levels that exist for them.
+1. Verify the roster first — recommend only models the runtime actually offers, at effort levels that exist for them — and re-verify backend role-label defaults via `agent_manage` `list_agents`.
 2. Gather fresh published pricing (input, output, cached-input) for candidates. Cite what you fetched; never quote remembered prices as current.
 3. Gather current benchmark signal for long-context/agentic coding and instruction adherence — e.g. repoprompt.com/bench (JS-rendered; fetch via browser automation or search when a plain fetch returns a shell) and public SWE/agentic leaderboards. Label anything you could not verify as unverified.
 4. Apply the invariants: cache-first for Context & Discovery, cross-family for Review & Refine, strongest raw capability for Escalation.
