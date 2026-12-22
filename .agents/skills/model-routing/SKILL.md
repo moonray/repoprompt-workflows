@@ -1,6 +1,6 @@
 ---
 name: model-routing
-description: Use when choosing an oracle model or effort level for spec, plan, or review consultations (ask_oracle, context_builder, RPCE models.* settings), or when re-evaluating the Recommended RepoPrompt Architecture after a new model release, roster change, or pricing change. Maintains the canonical role→model routing table and its refresh discipline.
+description: Use when choosing an oracle model or effort level for spec, plan, or review consultations (ask_oracle, context_builder, RPCE models.* settings), picking a delegated-session role tier (explore/design vs engineer/pair), or when re-evaluating the Recommended RepoPrompt Architecture after a new model release, roster change, or pricing change. Maintains the canonical role→model routing table and its refresh discipline.
 ---
 
 # Model Routing
@@ -37,6 +37,15 @@ Lane lead by consultation shape (the override picks who leads lane 1, not how ma
 - **Full group** (no override): contested P0 findings and tie-breaks where lanes may disagree, escalation cross-checks, deep-review lanes, and any consultation whose whole point is independent disagreement. This is also what every consult runs today — the override changes who leads lane 1, not how many lanes answer (#19).
 
 RPCE wiring: `models.planning_model` mirrors Context & Discovery; `models.additional_oracle_models` carries the Review & Escalation picks; on a new conversation only (rejected on continuation), `ask_oracle`'s model override takes a provider-qualified settings-shaped id — the raw-value form stored in `models.*` (live-verified 2026-11-09, #19, for ids present in `models.*`: `claude_code__claude-opus-5-5:medium` accepted, visibly swapping lane 1's primary to Claude Opus 5.5; `codex_custom_gpt-6.1-sol-high` accepted — lane 1's default, so application vs ignore is indistinguishable in that row; unconfigured compound ids untested) — and it rejects bare catalog ids (`claude-opus-5-5`, `gpt-6.1-sol-high`) with `Oracle lane 1 uses unavailable model '<Display Name>'` even when the group serves them. Workflows and skills reference roles, not model names, so a re-evaluation rewrites this one table and no call sites.
+
+## Backend session roles
+
+Oracle lanes above cover consultations. Delegated child sessions (`agent_run`, `create_session`) pick a model by role label — a layer the table does not govern. Route by tier:
+
+- **Cheap tier — `explore`, `design`:** read-only probes, narrow self-contained investigations, prose/report deliverables. Dispatch these proactively; the tier exists so breadth is cheap.
+- **Full tier — `engineer`, `pair`:** multi-step implementation, code edits, anything where weak per-turn reasoning costs more in retries than the tier saves.
+- Choose the role whose contract fits; the label's default model follows (verify current defaults with `agent_manage` `list_agents`). Pin a compound `model_id` only when a tier default is wrong for the task, and say why.
+- The `model-roster-reminder` hook tracks consultation providers only — after a backend-provider generation bump, re-verify role defaults yourself via `list_agents`.
 
 ## Detect and suggest
 

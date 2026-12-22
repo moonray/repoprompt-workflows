@@ -7,13 +7,14 @@ status: implemented
 # Model Routing Skill
 
 ## Problem
-Oracle consultations during spec, plan, and review work choose models ad hoc: cached-input economics and cross-family diversity are ignored, escalation quietly becomes "redo everything on a stronger model", and whatever picks were made go stale as models, rosters, and pricing change. The ratified Recommended RepoPrompt Architecture needs one canonical home so every oracle call site routes by role and refreshes in one place.
+Oracle consultations during spec, plan, and review work choose models ad hoc: cached-input economics and cross-family diversity are ignored, escalation quietly becomes "redo everything on a stronger model", and whatever picks were made go stale as models, rosters, and pricing change. The ratified Recommended RepoPrompt Architecture needs one canonical home so every oracle call site routes by role and refreshes in one place. The same choice appears one layer down — delegated backend sessions carry role-label default models (a cheap tier for read/analysis roles, a full tier for implementation roles) that no canonical guidance explains, so tier selection stays folk knowledge.
 
 ## Goals
 1. Keep one dated, canonical Recommended RepoPrompt Architecture mapping each role to model, effort, and rationale.
 2. Route oracle consultations by role at the spec/plan/review call sites, with workflows referencing roles rather than model names.
 3. Bound escalation to the specific stuck sub-task.
 4. Re-evaluate the table on defined triggers, from fresh roster/pricing/benchmark evidence, updating every quoting artifact in the same change.
+5. Route delegated backend sessions by role-label tier, with the tier rule documented alongside the consultation table.
 
 ## Non-Goals
 - Executing application code generation, or ranking consumer chat products.
@@ -72,6 +73,11 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 - **When** the observation is made
 - **Then** the agent surfaces the drift to the user and suggests re-evaluation — it does not silently route stale picks or silently re-point settings
 
+### S-009: Backend sessions route by role-label tier
+- **Given** an agent dispatching a delegated child session (`agent_run`, `create_session`) and choosing its model
+- **When** the task is read-only analysis (probe, narrow investigation, prose/report deliverable) or implementation-heavy work
+- **Then** read-only analysis dispatches under a cheap-tier role label (`explore`, `design`) and implementation-heavy work under a full-tier label (`engineer`, `pair`), letting each label's default model follow; a compound `model_id` is pinned only when the tier default is wrong for the task, with the reason recorded
+
 ## Proposed Surface
 
 ### Recommendation table
@@ -88,6 +94,9 @@ New major model release or roster change; pricing change (especially cached-inpu
 
 ### Report block
 The three-role block (role: model (effort) — rationale) produced on every (re-)evaluation.
+
+### Backend session role tiers
+Tier rule for delegated child sessions: cheap tier (`explore`, `design`) for read-only probes, narrow investigations, and prose/report deliverables; full tier (`engineer`, `pair`) for implementation. Current label defaults verified via `agent_manage` `list_agents`; the roster-reminder hook does not cover backend providers.
 
 ## Open Questions
 1. Should re-evaluation auto-apply runtime-setting changes when the user has pre-approved the exact keys? Recommendation: no — keep propose-only; settings are user-owned and a proposal diff is cheap to apply.

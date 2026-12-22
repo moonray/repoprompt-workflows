@@ -25,9 +25,11 @@ Implementation audited: `.agents/skills/model-routing/SKILL.md` (canonical guida
 | Scenarios | S-006 Unavailable model reported as defect | Conformed | `model-routing/SKILL.md:26`, `:45` | routing never silently skips a roster mismatch; the invariant fired live on 2026-10-10 — the ratified generation's absence was reported and drove the refresh plan (OQ-1) instead of a silent guess-set |
 | Scenarios | S-007 Canonical report block | Conformed | `model-routing/SKILL.md:51–58` | verbatim block template |
 | Scenarios | S-008 Detection surfaced, not silent | Conformed | `model-routing/SKILL.md` "Detect and suggest" section | the `model-roster-reminder` hook (#10) automates the comparison on roster-surfacing tool calls; the section covers agents that never trip the hook |
+| Scenarios | S-009 Backend sessions route by role-label tier | Conformed | `model-routing/SKILL.md` "Backend session roles" section | added 2026-12-21; tier rule, `list_agents` default verification, and the hook's consultation-only scope all live in the section |
 | Proposed Surface | Recommendation table fields | Conformed | `model-routing/SKILL.md:16–20` | Role/Model/Effort/Rationale columns; as-of date `:14` |
 | Proposed Surface | Re-evaluation triggers | Conformed | `model-routing/SKILL.md:37–42` | all four trigger classes from the spec |
-| Proposed Surface | Report block | Conformed | `model-routing/SKILL.md:54–58` | |
+| Proposed Surface | Report block | Conformed | `model-routing/SKILL.md:54–58` |
+| Proposed Surface | Backend session role tiers | Conformed | `model-routing/SKILL.md` "Backend session roles" | added 2026-12-21 | |
 
 ## Coverage proof
 
@@ -37,9 +39,11 @@ audited:
   - Constraints: workspace portability (full-text scan)
   - Constraints: roles-as-interface (SKILL.md:14,35)
   - S-001 .. S-007 (all scenarios)
+  - S-009 backend session tier routing (added 2026-12-21)
   - Surface: recommendation table fields
   - Surface: re-evaluation triggers
   - Surface: report block
+  - Surface: backend session role tiers (added 2026-12-21)
 unreconciled: []
 ```
 
