@@ -8,6 +8,11 @@ Canonical behavioral contracts. Each spec describes *what* and *why*; plans (der
 | [Ported-Matrix Provenance](port-matrix-provenance.md) | [#8](https://github.com/moonray/repoprompt-workflows/issues/8) | active (slice) |
 | [Eval Harness Isolation](eval-harness-isolation.md) | [#17](https://github.com/moonray/repoprompt-workflows/issues/17) | active |
 | [Oracle Override Shape](oracle-override-shape.md) | [#19](https://github.com/moonray/repoprompt-workflows/issues/19) | active |
+| [Deep-Review Standard Preset](deep-review-standard-preset.md) | [#32](https://github.com/moonray/repoprompt-workflows/issues/32) | active |
+| [rpce-cli get_log JSON Gotcha](rpce-cli-getlog-json.md) | [#28](https://github.com/moonray/repoprompt-workflows/issues/28) | active |
+| [Decision-Filing Hook](decision-filing.md) | keryx [#49](https://github.com/keryxsolutions/keryxsolutions/issues/49) | active |
+| [Generated-Artifact Guardrails](generated-artifact-guardrails.md) | [#30](https://github.com/moonray/repoprompt-workflows/issues/30) | active |
+| [opencode/pi Rules Parity](opencode-pi-rules-parity.md) | [#25](https://github.com/moonray/repoprompt-workflows/issues/25) | active |
 | [Spec Generation Workflow](spec.md) | none | implemented |
 | [Test Generation Workflow](test.md) | none | implemented |
 | [Loop Workflow](loop.md) | none | implemented |
