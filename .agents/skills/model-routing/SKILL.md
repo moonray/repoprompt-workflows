@@ -7,12 +7,12 @@ description: Use when choosing an oracle model or effort level for spec, plan, o
 
 ## Recommended RepoPrompt Architecture
 
-Canonical as of 2026-12-12 (user-ratified architecture 2026-11-18; last re-evaluated 2026-12-12). Roles are the stable interface; models are data that re-evaluation replaces.
+Canonical as of 2026-12-21 (user-ratified architecture 2026-11-18; last re-evaluated 2026-12-21 — Sonnet 5.6, Opus 5.6, and GLM 5.4 releases; prior re-evaluation 2026-12-12). Roles are the stable interface; models are data that re-evaluation replaces.
 
 | Role | Consultations | Model | Effort | Why |
 |---|---|---|---|---|
-| Context & Discovery | repo analysis, spec/plan generation, context-heavy discovery and drafting | GPT-6.2 Sol | high | Cheapest deep cache reads ($0.10/M cached input, priced identically to its 6.1 predecessor) plus stronger agentic/automation benchmarks. RPCE planning re-reads large context prefixes, so cached-input price dominates run cost. |
-| Review & Refine | cross-checking specs/plans, readiness and clarity verdicts, finding tie-breaks | Claude Opus 5.5 | medium | Communicates clearly and reliably catches logical gaps in long documents. Different model family than the drafter, so blind spots don't compound. |
+| Context & Discovery | repo analysis, spec/plan generation, context-heavy discovery and drafting | GPT-6.2 Sol | high | Cheapest deep cache reads ($0.10/M cached input, priced identically to its 6.1 predecessor) plus stronger agentic/automation benchmarks. RPCE planning re-reads large context prefixes, so cached-input price dominates run cost. Re-verified 2026-12-21: Sonnet 5.6 ties the $0.10/M cache read but shares the reviewer's family; GLM 5.4 reads cache at $0.26/M and its API is not yet live — Sol holds the seat. |
+| Review & Refine | cross-checking specs/plans, readiness and clarity verdicts, finding tie-breaks | Claude Opus 5.6 | medium | Communicates clearly and reliably catches logical gaps in long documents. Different model family than the drafter, so blind spots don't compound. Bumped 5.5 → 5.6 at identical published pricing ($4/$20 per MTok, $0.20/M cache reads; verified 2026-12-21); Sonnet 5.6 (half price, large agentic-coding gain) evaluated and deferred — Opus class kept for long-document review. |
 | Escalation | one stuck sub-task after repeated failed attempts (fix loop, unmet complex constraint) | GPT-6.3 Astra, or Claude Fable 5.2 | low–medium, or high | Strongest raw problem-solving, spent only on the stuck piece; 6.3 Astra holds its predecessor's $8/$40 per MTok with a large agentic-coding jump, and Fable 5.2 costs $8/$40 (down from 5.1's $10/$50). |
 
 Invariants:
