@@ -4,7 +4,8 @@
 # Idempotent: detects what's already linked (partial installs) and only fixes what's missing or wrong.
 # Adding a new workflow/skill/command? Just drop it in its dir — no edit to this script needed.
 # Flags: --dry-run (preview), --uninstall (remove our links), --org-repo=<path> (also link your
-#        organization repo's private rules overlay), --style-guide=<path> (link your custom style
+#        organization repo's private rules overlay and its .agents/workflows into RepoPrompt CE),
+#        --style-guide=<path> (link your custom style
 #        guide to the generic ~/.agents/style-guide.md pointer), --help. ORG_REPO/STYLE_GUIDE env work too.
 set -euo pipefail
 
@@ -541,6 +542,10 @@ shopt -s nullglob
 
 echo "• workflows → RepoPrompt CE  (scanning .agents/workflows/*.md)"
 link_sources "$SRC/workflows/*.md" README.md -- "$RPCE_WF"
+if [ -n "$ORG_REPO" ] && [ -d "$ORG_REPO/.agents/workflows" ]; then
+  echo "• org overlay workflows → RepoPrompt CE  (from $ORG_REPO/.agents/workflows)"
+  link_sources "$ORG_REPO/.agents/workflows/*.md" README.md -- "$RPCE_WF"
+fi
 
 echo "• skills → ~/.claude/skills + ~/.agents/skills  (scanning .agents/skills/*/)"
 link_sources "$SRC/skills/*/" -- "$CLAUDE_SKILLS" "$AGENTS_SKILLS"
