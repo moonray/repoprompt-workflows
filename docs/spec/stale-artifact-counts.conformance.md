@@ -70,7 +70,24 @@
 - `docs/README.md` "All indexed specs are `implemented`" — non-count staleness (the index carries drafts, including this spec); out of scope.
 - Root `AGENTS.md` "Verifying changes": "no build, no test suite" vs the hook scripts' own `*.test.mjs` tests — non-count staleness, record-only (plan T7 point 5).
 - Verified accurate and left unchanged: `README.md` uninstall comment (`--uninstall` shorthand, not a complete list), compat Rules row, compat Codex cell, hooks README "All three generated files", skills README Claude-discovery wording.
-- Final numeral-sweep residuals judged non-inventory: plan-mandated "9 of the 12 hook scripts" (scope qualifier with the three exceptions named — load-bearing, no complete positive enumeration adjacent), "invoked three ways" (adjacent three-bullet enumeration, accurate), issue refs `#12/#14/#25`, verification dates, `opencode run v2.2.5`, list index `5.`.
+- Final numeral-sweep residuals judged non-inventory: "invoked three ways" (adjacent three-bullet enumeration, accurate), issue refs `#12/#14/#25`, verification dates, `opencode run v2.2.5`, list index `5.`. The T6 "9 of the 12 hook scripts" wording was dropped at closeout review (see below) — the subset statement plus the three named exceptions carries the fact without a re-armable count.
+
+## Closeout review (3-lane oracle group, Review & Refine lead `claude_code__opus:medium`)
+
+Full-diff review of `8d841bf..HEAD` (maintained docs + matrix summary). All three lanes completed; unanimous verdict `findings`, no P0. Dispositions (stable signatures; every finding observed once — no repeats, no classification consult needed):
+
+| # | Signature | Lanes | Disposition | Resolution |
+|---|---|---|---|---|
+| F1 | P2 · `README.md` · re-armed count "9 of the 12" beside named exclusions · S-004/S-005 T6 | 2 fix, 1 accept | **fixed** | Numeral dropped — "a subset — no Codex wiring for `delegation-reminder`, `design-drift-reminder`, `decision-filing`" carries the fact; the majority plus the spec's own load-bearing test (meaning survives without the numeral) governs over the plan's example wording. |
+| F2 | P2 · `README.md` · activation states opencode global wiring unconditionally · S-005 T6 | 3/3 fix | **fixed** | Plain-JSON qualifier added inline ("plain-JSON configs only — one with comments is left untouched with a manual hint"). |
+| F3 | P2 · `README.md` · org-section style-guide clause omits the unconfigured condition · S-005 T6 | 1 record-only, 1 fix | **fixed** | "and no style guide is configured" added — the sentence was rewritten in this change, so it now states the full gating it touches. |
+| F4 | P2 · `README.md` · installer-row auto-link stated unconditionally · S-005 T6 | 1 fix | **fixed** | "when present" added (rows stay summaries; the style-guide section states the full precedence). |
+| F5 | P2 · `AGENTS.md` · installer-row auto-link stated unconditionally · S-005 T6 | 1 fix | **fixed** | "when present" added, consistent with F4. |
+| F6 | nit · `.agents/hooks/README.md` · :28 deletion also removed the reminder/gate rationale and backstop line · S-001 T2 | 1 record-only, 1 fix | **rejected (evidence)** | The backstop verifiably survives: "Known limits" still ends "the downstream closeout gates in [`../rules/global.md`] remain the backstop"; the classification survives in the intro ("a hard `decision: block` (a gate) or a … nudge (a reminder)") and the Scripts table's Kind column. The spec's S-001 Then explicitly permits "dropped", and the plan chose dropping with exactly this rationale. |
+| F7 | P1 · `.agents/hooks/README.md` · merge-safety lead clause "Each merge is safe" remains blanket · S-005 T6 | 1 fix, 2 accept | **rejected (2:1)** | Lanes 1–2 reviewed the same sentence and accepted it ("matches the supplied ground truth"); the plan's required narrowing is met — both verified Codex uninstall behaviors and the opencode plain-JSON limit are named inline in the same sentence, and no remaining preview/removal promise contradicts the script. |
+| Q | docs/README "the workflows" coverage vs spec index | 1 check | **verified accurate** | The spec index lists specs for all six workflows (incl. `Backlog-Overseer`); "coverage is partial" stays true. |
+
+Also verified at review: no #39 tier wording anywhere in the diff; S-006 A-only boundary holds; session-end row faithful to its frontmatter + spec; compat Codex cell correctly retained (incomplete-not-wrong per plan). Post-fix revalidation: all mechanical gates re-run green (`9 of the 12` now also grep-empty), and the independent revalidation consult is recorded in the progress doc.
 
 ## Numstat vs expected impact (plan: "diagnostic, not an acceptance threshold")
 
