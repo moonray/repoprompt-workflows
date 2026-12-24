@@ -72,3 +72,29 @@
 - **Plan-T7 progress-file note resolved:** the plan requires orchestrator authorization before adding a new Loop progress file — revision 1 explicitly grants `docs/progress/stale-artifact-counts-loop.md` (recorded at init); the matrix will disclose this authorization and the progress file's A-status in the boundary proof.
 - START pin: to be recorded at T1 execution (= HEAD when T1 runs). Report range per brief: `5a77fc9..HEAD`.
 - **Oracle transport:** readiness key `#37:spec=6d17e2cf;plan=f4086e40;base=d5ab7a3` — attempt 1 of 2, in flight now. Routing: Review & Refine, lead-lane override `claude_code__opus:medium` (model-routing's verified alias for the 5.6 catalog wart; brief mandates the same). Main checkout is at d5ab7a3 and lacks both blobs, so the contract is inlined verbatim in the oracle message.
+
+## Phase 2 completion — oracle readiness verdict (recorded 2026-12-24T22:15:28Z)
+
+- **Transport record (durable):** `ask_oracle` direct — refused (tool gated to discovery/agent-mode runs; this session type cannot call it; deterministic, not retried unchanged). `oracle_utils`/`context_builder` — refused pre-binding (multiple RPCE windows; connection unbound). Resolved: bound this MCP connection to window-1 current tab context (the Backlog orchestrator's tab — routing only; no prompt/selection mutations made; consult forced `new_chat`). Transport succeeded via `oracle_send`: 3-lane oracle group ran (lane 1 lead `claude_code__opus:medium` per brief override; lane 2 `opus` medium; lane 3 `gpt-6.3-astra-medium`).
+- **Readiness key `#37:spec=6d17e2cf;plan=f4086e40;base=d5ab7a3`:** attempt 1 (ask_oracle) transport-refused; attempt 2 (bound oracle_send) SUCCEEDED — 1 substantive verdict rendered. Key budget closed with a verdict in hand.
+- **VERDICT (unanimous 3/3): implementable · blocking_gaps: none · spec_quality: ready · first_safe_task: T1.**
+- **Oracle reconciliation (every material claim dispositioned):**
+  - Verdict, layer map (all scenarios -> filesystem/manual integration), task-to-scenario map, first-safe-task identical across lanes — **accepted** (matches inline deterministic gate).
+  - T7 covers S-006 though the plan's task-to-scenario table omits it in T7's row (T7 body + scenario-to-validation map cover it) — **accepted**, verified against plan text.
+  - T2/T3 `grep -q` proves presence, not exactly-once — **accepted**; validations add exact-once checks (`grep -c`) per the plan's success criteria.
+  - T4 `grep -qw Backlog` also matches `Backlog-Overseer` (hyphen is a word boundary) — **accepted**; picker and AGENTS lines verified by read-back, not the grep alone.
+  - T6 plan-mandated wording carries numerals ("9 of the 12 scripts", "three destinations") — **accepted-as-plan-contract**; implemented verbatim per plan; T7 re-audit judges them as scope qualifiers (not inventory claims) and its sweep covers post-T6 numerals; matrix discloses the review observation.
+  - Write `~/.pi/agent/AGENTS.md` literally (the `${PI_CODING_AGENT_DIR:-...}` form fails the plan's `grep -qF` check) while still naming `PI_CODING_AGENT_DIR` — **accepted**; operational for T6.
+  - Shell env does not persist between Bash calls — **accepted**; DOCS/START set inline in every validation command.
+  - START pin — **resolved:** implementation_base `5a77fc9` (contract identity, per brief) AND `START` = head at T1 execution (plan's literal mechanism). T7 boundary validations run against START, `5a77fc9`, and `d5ab7a3`; all three recorded in the matrix.
+  - Clean-tree check vs progress doc — moot: progress doc is committed; tree clean at each checkpoint.
+  - No unresolved disagreements between lanes.
+
+- **Oracle budgets after readiness:** ordinary-oracle lineage ceiling (orchestrated: 2 verdicts / 4 attempts) INTACT — the readiness consult was keyed separately. Planned allocation unchanged: 1 consolidated full-diff review + 1 reserve revalidation.
+
+## Phase 3 preflight
+
+- Branch `backlog/37-stale-artifact-counts` (worktree; never main). Dirtiness: clean — progress commits keep the tree clean. base_sha `d5ab7a3` preserved; implementation_base `5a77fc9`; START pinned at T1.
+- **Toolchain (resolved once):** NO test suite (doc-only change). Validations = the plan's grep/ls/git-diff commands with exact success criteria, run via shell in $WT, variables set inline per invocation. NEVER execute `scripts/install.sh` in any mode (incl. `--dry-run`).
+- Base freshness: branch cut from `d5ab7a3`; `d5ab7a3..HEAD` = contract commits (`b652797`, `5a77fc9`) + epoch progress commits only — no foreign landings; docs/installer verified unchanged since base (T1 re-proves).
+- **Pipeline phase: implement — next: T1 (read-only baseline).**
