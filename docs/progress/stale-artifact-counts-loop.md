@@ -55,3 +55,20 @@
 ## initialization_complete
 
 - Recorded 2026-12-24T22:06:13Z. Constraints source read (above). Next: Phase 2 — full contract reads at exact blobs, deterministic readiness gate, then oracle readiness verdict.
+
+## Phase 2 — Inputs, deterministic readiness, maps (recorded 2026-12-24T22:07:54Z)
+
+- Contract read in full at exact blobs (`6d17e2cf` spec, `f4086e40` plan). Identity verified: contract_commit `5a77fc9` = HEAD at init, worktree clean = blob content, both paths tracked, reachable. tuple_key `#37:spec=6d17e2cf;plan=f4086e40;base=d5ab7a3`.
+- **Deterministic readiness gate: PASS (implementable):** inputs readable; Open Questions none; S-001..S-006 stable-IDed with observable Then outcomes; Proposed Surface complete (no tool surface; maintained-doc set + verified inventory 12 hooks / 5 slash / 6 workflows / 18 skills with member lists); plan has ordered T1–T7, per-task files/dependencies/validation commands/success criteria, task-to-scenario and scenario-to-validation maps, risks/rollback for shared-file tasks (T4/T5/T6 share README.md/AGENTS.md); no spec-plan contradiction found; ratified drop-or-derive rule resolves count-fix ambiguity; repo context matches (AGENTS.md "Verifying changes" = plan's manual layer, no test suite).
+- **Scenario-to-validation map** (all manual/grep layer — no test suite for maintained docs):
+  - S-001 -> T2 hooks-README stale greps empty + per-hook Scripts-table & manual-loop membership, each exactly once
+  - S-002 -> T3 slash-README per-command table coverage (5, exactly once) + 'ships four' empty
+  - S-003 -> T4 root-files five-workflow greps empty + six-member coverage (table rows x1 each, picker names all six, AGENTS workflows line complete)
+  - S-004 -> T5 seven-doc sweep, every numeral hit judged; surviving numerals accurate + load-bearing
+  - S-005 -> T6 installer read-through + section-scoped install-list membership checks + installer diff empty
+  - S-006 -> T1/T7 name-status boundary diffs: no M/D/R on any pre-existing dated record
+- **Task-to-scenario map:** T1 grounds S-001-S-006 (baseline); T2->S-001; T3->S-002; T4->S-003; T5->S-004; T6->S-005; T7->S-004/S-005 evidence + S-006 proof + S-001-S-003 re-verification. Bidirectional coverage complete.
+- **first_safe_task:** T1 (read-only; plan and brief agree).
+- **Plan-T7 progress-file note resolved:** the plan requires orchestrator authorization before adding a new Loop progress file — revision 1 explicitly grants `docs/progress/stale-artifact-counts-loop.md` (recorded at init); the matrix will disclose this authorization and the progress file's A-status in the boundary proof.
+- START pin: to be recorded at T1 execution (= HEAD when T1 runs). Report range per brief: `5a77fc9..HEAD`.
+- **Oracle transport:** readiness key `#37:spec=6d17e2cf;plan=f4086e40;base=d5ab7a3` — attempt 1 of 2, in flight now. Routing: Review & Refine, lead-lane override `claude_code__opus:medium` (model-routing's verified alias for the 5.6 catalog wart; brief mandates the same). Main checkout is at d5ab7a3 and lacks both blobs, so the contract is inlined verbatim in the oracle message.
