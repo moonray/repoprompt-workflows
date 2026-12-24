@@ -25,8 +25,6 @@ Canonical hook scripts that enforce the rules in [`../rules/global.md`](../rules
 - **Codex — enforced, explicit attestation.** Codex routes `Stop` but emits no hook event for skill invocations, so its wiring (`.codex/hooks.json`) invokes the hook with `TQ_HOOK_RUNTIME=codex`. The vetting act is the deliberate attestation: `python3 "$(git rev-parse --show-toplevel)/.agents/hooks/test-quality-reminder.py" --attest-vetted` (honored only under that env; the Stop reason names it). On runtimes without the env, attestation is inert — a real Skill invocation stays the only path.
 - **opencode — documented-unsupported.** Its Stop equivalent (`session.idle`) fires after the turn ends and cannot block; the plugin logs a reactive warn only. The absence of the gate is documented here, in the plugin mapping, and in the spec — never a silent run-only clear.
 
-Two are reminders rather than hard gates because the matching discipline is a Skill with no shell command a hook can observe run; the downstream closeout gates (review-quality revalidation, the conformance matrix) remain the backstops.
-
 ### Runtime support for the decision-filing SessionEnd hook (#49)
 
 - **Claude Code — wired.** SessionEnd registration in `scripts/install.sh` and the manual block below; the hook is silent and needs no decision authority, so there is nothing to block.
@@ -110,7 +108,7 @@ Then ensure `~/.claude/settings.json` contains these registrations (merge into a
 }
 ```
 
-To remove: delete those eleven symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
+To remove: delete those symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
 
 ## Known limits
 
