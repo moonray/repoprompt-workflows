@@ -33,6 +33,10 @@ Two are reminders rather than hard gates because the matching discipline is a Sk
 - **Codex / opencode — not wired by this change.** Their hook adapters (`.codex/hooks.json`, the `.opencode/plugins/` package) have no session-end registration here: those adapter files are outside this change's scope, and no verified SessionEnd equivalent exists on those runtimes to register against. The script itself is runtime-agnostic Python on stdin — wiring it elsewhere later needs only a session-end event whose payload carries `session_id`, `transcript_path`, and `cwd`.
 - **Fallback log policy.** `<repo>/.agents/decisions-pending.log` is the durable human/tooling pickup when filing fails; whether a repo gitignores or commits it is repo-owner policy — this change adds no ignore rules.
 
+### Runtime support tiers (#39)
+
+Hook changes are verified on Claude Code and Codex only, before landing; opencode and pi are best-effort (tiers defined in the root [README](../../README.md#reference)). This is a support-expectation policy, not new wiring facts: opencode's Stop equivalent (`session.idle`) fires after the turn ends and cannot block (documented above), and pi hooks are not yet supported (the root README's compatibility table records this).
+
 ## Scope: repo-scoped vs global
 
 The `.py` scripts are invoked three ways, and that decides their scope:

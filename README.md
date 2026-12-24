@@ -206,11 +206,20 @@ node scripts/sync-maintainability-review.mjs --update   # re-sync skill + Deep R
 
 | Artifact | Claude Code | Codex | opencode | pi | agy | RPCE |
 |---|---|---|---|---|---|---|
+| Support tier | first-class | first-class | best-effort | best-effort | — | — |
 | Workflows | — | — | — | — | — | loads from app-support dir |
 | Skills | `.claude/skills` + `~/.claude/skills` | `.agents/skills` + `~/.agents/skills` | `.agents/skills` | `.agents/skills` | `.agents/skills` + `~/.agents/skills` | scans all skill sources per backend |
 | Commands | `~/.claude/commands` | `~/.codex/prompts` (deprecated → skills) | `.opencode/commands/` (not wired by the installer) | — | — (skills become slash commands in its TUI) | `~/.agents/slash` + workspace `.agents/slash` |
 | Rules | portable | portable (installer generates `~/.codex/AGENTS.md`) | portable (installer generates `~/.config/opencode/AGENTS.md`) | portable (installer generates `~/.pi/agent/AGENTS.md`) | — | — |
 | Hooks | `~/.claude/settings.json` | `.codex/hooks.json` | `.opencode/plugins/*.mjs` | not yet supported | — | — |
+
+**Support tiers** — Tiers are support expectations, not removal (owner-ratified in #39).
+- **First-class** — Claude Code and Codex: full hook wiring (gates and reminders) stays guaranteed and tested; hook changes are verified on Claude Code and Codex before landing. Codex's standing reflects its role in oracle/spec/planning/verification work, where the spec and review gates matter most. Per-runtime wiring facts live in [`.agents/hooks/README.md`](.agents/hooks/README.md).
+- **Best-effort** — opencode and pi: the existing shims (the opencode plugin package and the generated pi `AGENTS.md`) stay shipped and are not knowingly broken; no new parity work is owed, and their state never blocks or gates a change or release — fixes there are best-effort, not owed work. Uniform four-runtime hook parity multiplies every hook change across wirings that see near-zero use.
+- **Not removal** — these are expectations, not removal: tiers express differentiated support in a public repo where consumers install different subsets of the machinery; no runtime is dropped or deprecated.
+- **Portable floor** — skills and rules remain runtime-agnostic markdown — the cross-runtime contract — with no backend-specific behavior, regardless of tier.
+- **Installer unchanged** — installer behavior is unchanged: each runtime keeps receiving everything it receives today, and nothing is withheld or gated by support tier; tiers set verification and support expectations only.
+- **Scope** — the policy covers the four driven runtimes; the `—` cells in the Support tier row are untiered: agy consumes only the portable skills surface, and RPCE is the host that drives the backends, not a driven runtime.
 
 **Standards** — skills follow the [Agent Skills](https://agentskills.io) open standard (`<skill>/SKILL.md` with `name`/`description` frontmatter), which Claude Code, Codex, opencode, pi, and Antigravity all read. The newer `.agents` directory-protocol draft ([dotagentsprotocol.com](https://dotagentsprotocol.com)) specifies a different skill format (lowercase `skill.md`, `id`/`enabled` frontmatter) and defines no `rules/`, `slash/`, `hooks/`, or `workflows/` — deliberately not adopted here; those directories are community extensions consumed by this repo's installer and RepoPrompt CE.
 
