@@ -10,6 +10,7 @@ Manual slash commands. Each command is a markdown file with YAML frontmatter (`d
 | `rp-bash-roots` | [`rp-bash-roots.md`](rp-bash-roots.md) | A shell task needs to `cd` into or reference a RepoPrompt workspace root's real filesystem path — resolve it from tool output or `workspace.json` `repoPaths` before `cd`; never construct `<cwd>/<root-name>`. (Community command in the `rp-*` namespace — distinct from RPCE's app-managed `rp-*` commands.) |
 | `commit` | [`commit.md`](commit.md) | Committing staged changes in logical groups — verify the staged set matches the intended group first (`git diff --cached --stat`); file-tool edits land in the working tree, not the index. |
 | `pre-mortem` | [`pre-mortem.md`](pre-mortem.md) | Imagining future bug post-mortems for a file, directory, or code area to expose fragile assumptions before they break. |
+| `session-end` | [`session-end.md`](session-end.md) | Session closeout gate — when the operator signals the session is ending, verify from evidence that nothing is left, then present numbered open items with lettered options (e.g. "1 a, 2 c, 4 ignore"); the session ends only after the operator resolves the list. |
 
 ## Discovery and install
 
@@ -20,7 +21,7 @@ REPO="$(pwd)"   # run from the repo root
 ln -sfn "$REPO/.agents/slash/document.md" "$HOME/.claude/commands/document.md"
 ```
 
-> This repo ships four commands: `/document`, `/rp-bash-roots`, `/commit`, and `/pre-mortem`. Commands that were business-specific in the source workspace were excluded from the extraction and live in that workspace's own repo.
+> Commands that were business-specific in the source workspace were excluded from the extraction and live in that workspace's own repo.
 
 ## Adding or updating commands
 

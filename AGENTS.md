@@ -1,6 +1,6 @@
 # Agent Guide — repoprompt-workflows
 
-This repo ships an agent workflow system for RepoPrompt CE: five **workflows**, the seventeen **skills** they invoke, slash **commands**, cross-cutting **rules**, enforcing **hooks**, and the dogfooded **specs** that document them.
+This repo ships an agent workflow system for RepoPrompt CE: **workflows**, the **skills** they invoke, slash **commands**, cross-cutting **rules**, enforcing **hooks**, and the dogfooded **specs** that document them.
 
 `CLAUDE.md` is a symlink to this file — edit here, not there.
 
@@ -8,13 +8,13 @@ This repo ships an agent workflow system for RepoPrompt CE: five **workflows**, 
 
 ## Layout
 
-- `.agents/workflows/` — five RPCE workflows: `Spec`, `Test`, `Loop`, `Deep-Review`, `Backlog`.
-- `.agents/skills/` — seventeen skills, each `<name>/SKILL.md` (`skill-creator` is a tracked symlink into a sparse upstream submodule).
-- `.agents/slash/` — slash commands (`document.md`, `rp-bash-roots.md`, `commit.md`, `pre-mortem.md`).
+- `.agents/workflows/` — RPCE workflows: `Spec`, `Test`, `Loop`, `Deep-Review`, `Backlog`, `Backlog-Overseer`.
+- `.agents/skills/` — skills, each `<name>/SKILL.md` (`skill-creator` is a tracked symlink into a sparse upstream submodule).
+- `.agents/slash/` — slash commands (`document.md`, `rp-bash-roots.md`, `commit.md`, `pre-mortem.md`, `session-end.md`).
 - `.agents/rules/global.md` — cross-cutting hard rules (canonical).
 - `.agents/hooks/` — Python hook scripts enforcing those rules.
 - `docs/spec/` — dogfooded specs + conformance matrices for each workflow/skill.
-- `scripts/install.sh` — idempotent, scan-driven installer (symlinks workflows/skills/commands/rules, generates `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, and `~/.pi/agent/AGENTS.md` rules parity for runtimes without rules-dir discovery (Codex, opencode, pi), registers hook settings; `--org-repo=<path>` also links an organization repo's private rules overlay and auto-links its `docs/style-guide.md` as the custom style guide, `--style-guide=<path>` links one explicitly, `--dry-run`, `--uninstall`).
+- `scripts/install.sh` — idempotent, scan-driven installer (symlinks workflows/skills/commands/rules, generates `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, and `~/.pi/agent/AGENTS.md` rules parity for runtimes without rules-dir discovery (Codex, opencode, pi), registers hooks in `~/.claude/settings.json` (Claude Code), maintains the global Codex hook layer `~/.codex/hooks.json`, and registers the opencode plugin package in `~/.config/opencode/opencode.jsonc`; `--org-repo=<path>` also links an organization repo's private rules overlay and its org-overlay workflows into the RPCE Workflows directory, and auto-links its `docs/style-guide.md` as the custom style guide when present and no style guide is configured, `--style-guide=<path>` links one explicitly, `--dry-run`, `--uninstall`).
 - `scripts/sync-maintainability-review.mjs` — re-syncs the vendored `maintainability-review` lens.
 
 ## Editing rules (what an agent must preserve)

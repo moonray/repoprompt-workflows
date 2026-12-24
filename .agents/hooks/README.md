@@ -25,8 +25,6 @@ Canonical hook scripts that enforce the rules in [`../rules/global.md`](../rules
 - **Codex — enforced, explicit attestation.** Codex routes `Stop` but emits no hook event for skill invocations, so its wiring (`.codex/hooks.json`) invokes the hook with `TQ_HOOK_RUNTIME=codex`. The vetting act is the deliberate attestation: `python3 "$(git rev-parse --show-toplevel)/.agents/hooks/test-quality-reminder.py" --attest-vetted` (honored only under that env; the Stop reason names it). On runtimes without the env, attestation is inert — a real Skill invocation stays the only path.
 - **opencode — documented-unsupported.** Its Stop equivalent (`session.idle`) fires after the turn ends and cannot block; the plugin logs a reactive warn only. The absence of the gate is documented here, in the plugin mapping, and in the spec — never a silent run-only clear.
 
-Two are reminders rather than hard gates because the matching discipline is a Skill with no shell command a hook can observe run; the downstream closeout gates (review-quality revalidation, the conformance matrix) remain the backstops.
-
 ### Runtime support for the decision-filing SessionEnd hook (#49)
 
 - **Claude Code — wired.** SessionEnd registration in `scripts/install.sh` and the manual block below; the hook is silent and needs no decision authority, so there is nothing to block.
@@ -60,7 +58,7 @@ All three generated files carry the `repoprompt_managed: true` marker: regenerat
 
 ### Automatic (recommended)
 
-`scripts/install.sh` symlinks every `.agents/hooks/*.py` into `~/.claude/hooks/`, idempotently merges the registrations into `~/.claude/settings.json` (Claude Code, global), writes the global Codex layer `~/.codex/hooks.json` (every repo — review/trust once via Codex's `/hooks`), and appends the plugin package to `~/.config/opencode/opencode.jsonc`'s `plugin` array (opencode 2.x global mechanism, verified live). Each merge is safe: JSON parsed with `python3`, backup written before changing anything, no duplicate entries, `--dry-run` / `--uninstall` honored. Restart Claude Code after the first install; trust the Codex layer once via `/hooks`.
+`scripts/install.sh` symlinks every `.agents/hooks/*.py` into `~/.claude/hooks/`, idempotently merges the registrations into `~/.claude/settings.json` (Claude Code, global), writes the global Codex layer `~/.codex/hooks.json` (every repo — review/trust once via Codex's `/hooks`), and appends the plugin package to `~/.config/opencode/opencode.jsonc`'s `plugin` array (opencode 2.x global mechanism, verified live). Each merge is safe: JSON parsed with `python3`, backup written before changing anything, no duplicate entries, and `--dry-run` / `--uninstall` honored on every lane except the Codex global layer's uninstall branch — that branch runs before any dry check, so `--dry-run --uninstall` can delete `~/.codex/hooks.json` for real (whole-file deletion, so any unrelated top-level config in that file goes with it), and with foreign entries remaining it reports removals without persisting them. The opencode registration merges plain-JSON configs only — a config with comments is left untouched with a manual hint. Restart Claude Code after the first install; trust the Codex layer once via `/hooks`.
 
 Codex and opencode need no extra step in this repo — their adapters (`.codex/hooks.json`, the `.opencode/plugins/repoprompt-hooks/` package) are committed here and load automatically; the installer additionally maintains the global layers for every OTHER repo.
 
@@ -110,7 +108,7 @@ Then ensure `~/.claude/settings.json` contains these registrations (merge into a
 }
 ```
 
-To remove: delete those eleven symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
+To remove: delete those symlinks and strip the matching entries from `settings.json`, or run `bash scripts/install.sh --uninstall` (does both, and leaves any entries you added yourself untouched).
 
 ## Known limits
 
