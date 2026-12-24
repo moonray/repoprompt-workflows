@@ -1,6 +1,6 @@
 # RepoPrompt Workflows
 
-A shareable agent workflow system for [RepoPrompt CE](https://repoprompt.com) (RPCE) and the model CLIs it drives — Claude Code, Codex, opencode, pi, and Antigravity (`agy`). Five orchestrated **workflows**, the reusable **skills** they invoke, supporting slash **commands**, the cross-cutting **rules** and **hooks** that enforce them, and the dogfooded **specs** that document each piece.
+A shareable agent workflow system for [RepoPrompt CE](https://repoprompt.com) (RPCE) and the model CLIs it drives — Claude Code, Codex, opencode, pi, and Antigravity (`agy`). Orchestrated **workflows**, the reusable **skills** they invoke, supporting slash **commands**, the cross-cutting **rules** and **hooks** that enforce them, and the dogfooded **specs** that document each piece.
 
 The workflows inline the discipline from the skills they depend on wherever an inline copy suffices — `Backlog` additionally requires the `track-work` and `spec-plan-readiness` skills (discovery, gating, and close go through them, with no inline fallback). The skills are the canonical standalone versions.
 
@@ -16,7 +16,7 @@ Workflows are macOS-only because RPCE is macOS-only today. Skills, slash command
 
 > **No RepoPrompt CE (or not on macOS)?** Skills and rules work directly with Claude Code, Codex, opencode, pi, and Antigravity (`agy` — skills); command and hook support varies by runtime — see the compatibility table under [Reference](#reference).
 
-**The five workflows:**
+**The workflows:**
 
 | Workflow | Purpose |
 |---|---|
@@ -25,6 +25,7 @@ Workflows are macOS-only because RPCE is macOS-only today. Skills, slash command
 | `Loop` | Verify readiness, then run red/green/review/refactor loops against a Spec + Deep Plan, with durable, resumable progress. |
 | `Deep Review` | Multi-lens review of a change set, producing governed, revalidatable findings. |
 | `Backlog` | Triage tracked issues, ensure a current Spec + Deep Plan per issue (generating or reconciling when missing/stale), then dispatch `Loop` in isolated worktrees and own landing/close. |
+| `Backlog-Overseer` | v2 of Backlog on the RPCE overseer substrate — dispatches issues to worktree-isolated Loop lanes, with a wake + idle-wake backstop replacing polling (full v1 fallback when unverified). |
 
 `Spec` → `Test` form a pair; `Loop` builds on both; `Deep Review` pairs with `Loop`; `Backlog` sits above `Loop`.
 
@@ -69,7 +70,7 @@ What it links (it scans these dirs — drop in a new file/dir and the next run l
 
 For each link it prints `linked` (was missing), `ok` (already points here), `relinked` (an owned link with a wrong or broken target — repaired), or `CONFLICT` (a real file — or a symlink the installer cannot prove belongs to this repo or the `--org-repo` checkout — is in the way; it is never silently clobbered). Re-run any time to repair a partial install. Migrating from another checkout of this system? Remove that checkout's links (or run its `--uninstall`) first — the installer only re-points links it owns.
 
-Then restart RepoPrompt CE and open the workflows picker — Spec, Test, Loop, Deep Review, Backlog should all appear.
+Then restart RepoPrompt CE and open the workflows picker — Spec, Test, Loop, Deep Review, Backlog, Backlog-Overseer should all appear.
 
 Hooks are active after install + restart (Claude Code); Codex/opencode activate automatically when working in this repo. Manual wiring and undo: [`hooks/README.md`](.agents/hooks/README.md).
 
@@ -165,7 +166,7 @@ Delete what you don't care about; presence at the conventional path is what acti
 
 | Path | What |
 |---|---|
-| `.agents/workflows/` | Five RPCE workflows. See [`workflows/README.md`](.agents/workflows/README.md). |
+| `.agents/workflows/` | RPCE workflows. See [`workflows/README.md`](.agents/workflows/README.md). |
 | `.agents/skills/` | Seventeen reusable skills the workflows invoke (`skill-creator` is a tracked symlink into a sparse upstream submodule). See [`skills/README.md`](.agents/skills/README.md). |
 | `.agents/slash/` | Slash commands — `/document`, `/rp-bash-roots`, `/commit`, `/pre-mortem`. See [`slash/README.md`](.agents/slash/README.md). |
 | `.agents/rules/global.md` | Cross-cutting hard rules (git safety, stable IDs, minimalism, reconciliation gates). |
