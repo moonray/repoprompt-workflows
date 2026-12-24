@@ -167,8 +167,8 @@ Delete what you don't care about; presence at the conventional path is what acti
 | Path | What |
 |---|---|
 | `.agents/workflows/` | RPCE workflows. See [`workflows/README.md`](.agents/workflows/README.md). |
-| `.agents/skills/` | Seventeen reusable skills the workflows invoke (`skill-creator` is a tracked symlink into a sparse upstream submodule). See [`skills/README.md`](.agents/skills/README.md). |
-| `.agents/slash/` | Slash commands — `/document`, `/rp-bash-roots`, `/commit`, `/pre-mortem`. See [`slash/README.md`](.agents/slash/README.md). |
+| `.agents/skills/` | Reusable skills the workflows invoke (`skill-creator` is a tracked symlink into a sparse upstream submodule). See [`skills/README.md`](.agents/skills/README.md). |
+| `.agents/slash/` | Slash commands — `/document`, `/rp-bash-roots`, `/commit`, `/pre-mortem`, `/session-end`. See [`slash/README.md`](.agents/slash/README.md). |
 | `.agents/rules/global.md` | Cross-cutting hard rules (git safety, stable IDs, minimalism, reconciliation gates). |
 | `.agents/hooks/` | Canonical Python hooks enforcing those rules. See [`hooks/README.md`](.agents/hooks/README.md). |
 | `docs/spec/` | Dogfooded specs + conformance matrices. Every workflow/skill/hook should have one (see [`docs/spec/README.md`](docs/spec/README.md) for current coverage). |
