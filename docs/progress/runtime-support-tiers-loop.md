@@ -9,8 +9,8 @@ Invocation: orchestrated — escalation principal is the Backlog orchestrator; n
 - lineage: rpw#39
 - epoch: e1 (predecessor_handoff: none)
 - invocation_mode: orchestrated
-- state: paused (live session; awaiting orchestrator steer at merge_ready)
-- pipeline_phase: merge_ready (tasks 0-3 complete; closeout artifacts committed)
+- state: completed (released by orchestrator steer 2026-12-24; epoch e1 closed)
+- pipeline_phase: completed (released; landing, close, and status changes owned and executed by the Backlog layer)
 - worktree: /Users/bala/Sites/.repoprompt-worktrees/repoprompt-workflows/rp-worktree-backlog-39-runtime-support-tiers-6e1af5f5-a8304798
 - branch: backlog/39-runtime-support-tiers (verified: git rev-parse --abbrev-ref HEAD)
 - base_sha: d5ab7a3 (verified reachable from HEAD)
@@ -200,6 +200,27 @@ Commit structure (plan D4): T1+T2 = one commit; T3 matrix (+ final progress) com
 - Amendments: none received during epoch e1.
 - Retained resources (disclosed; cleanup owner: Backlog per responsibility map): scratch compose tab "rpw39-readiness-oracle" (context 9A1A6655-EE50-4CCC-A0DA-53B22F8D55B5, window 1) holding the three oracle chat transcripts (new-chat-166B0E, new-chat-oracle-2-4FD6B7, new-chat-oracle-3-40B01C; group D242ADD2-6D30-4EF7-A5F9-27E3C3E256CB). Retained because closing the tab's effect on chat-transcript persistence is unverified and those transcripts are the readiness/review evidence of record; this session's MCP connection remains bound to that tab (harmless — same workspace roots). /tmp/rpw39-readiness-oracle-payload.json is disposable scratch.
 - Resume/steer: epoch e1 persists live paused at merge_ready; steer only from the orchestrator. If this session dies, the paused state is stale and a new epoch is required per the Loop lifecycle; the worktree/branch/commits recorded here are the durable record.
+
+## Release record — epoch e1 completed (2026-12-24)
+
+Orchestrator steer (Backlog landing layer, 2026-12-24) released the loop after verification (orchestrator attestation):
+
+- All finding dispositions confirmed as left: SIG-1 fix (to-fix/not-waived) correct; SIG-4 rejection accepted on the supplied evidence; the Task-0 grep end-anchor plan-command defect noted for the record (read-back compensation endorsed).
+- Landing executed by the Backlog layer: landing merge 0c769a2 ("Runtime support tiers: mark CC+Codex first-class, opencode/pi best-effort (Refs #39)"), closing commit 1d5f7a3 ("Runtime support tiers: land spec-index row + conformance refresh (Fixes #39)") on local+origin main — spec-index row landed (linked #39, status active), spec frontmatter draft→active, matrix index-row entry refreshed to Conformed with landing evidence, unreconciled cleared, landing record appended; GitHub auto-close fired; track-work close reconciled (already-closed with landed evidence); close comment issues/39#issuecomment-8048243231.
+- Landing-layer revalidation re-run on landed main (at 0c769a2 and again after the closing commit): exact-row grep, phrase checks, heading count — all pass.
+- Oracle budget discipline honored (2/2 exhausted, disclosed); the retained scratch tab (oracle transcripts of record) noted for the operator in the rollup.
+
+Corroboration by direct observation at finalization time (read-only reads of the main checkout, 2026-12-24):
+
+- main log: 1d5f7a3 → 0c769a2 → 233ff2f → 4c8e03a — this loop's full commit chain is on main.
+- 1d5f7a3 stat: docs/spec/README.md +1, docs/spec/runtime-support-tiers.conformance.md +23/-4, docs/spec/runtime-support-tiers.md status line changed.
+- docs/spec/README.md:16 carries the index row: "[Runtime Support Tiers](runtime-support-tiers.md)" linked to #39, status active.
+- README.md tier-row grep count 1 and hooks-note heading count 1 on main.
+- docs/spec/runtime-support-tiers.md frontmatter status: active.
+- Matrix on main: index-row entry Conformed with landing evidence; the unreconciled section reads "None"; a landing record section is present.
+- This loop's worktree stands at HEAD 233ff2f, tree clean.
+
+Lifecycle closure: state `completed` — not steerable; no resume instruction. The worktree/branch and the retained scratch tab (context 9A1A6655-EE50-4CCC-A0DA-53B22F8D55B5, oracle transcripts of record) are left for the Backlog cleanup lane. This release-record commit is the epoch's terminal artifact.
 
 ## Context exception log
 
