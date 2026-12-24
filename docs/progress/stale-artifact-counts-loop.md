@@ -129,3 +129,17 @@
 **session-end sources (T3):** frontmatter description — "Session closeout gate — verify nothing is left from evidence, then present numbered open items with lettered options (reply like "1 a, 2 c, 4 ignore")"; spec (implemented, issue 15) confirms trigger = operator's intent to end the session; gate-not-farewell; evidence-first; push-back with numbered items + lettered options.
 
 **T1 success criteria: MET** (clean tree on named branch; ancestry + unchanged-input checks pass; tracked/on-disk inventories reconciled; per-doc + per-section baselines recorded incl. clean outcomes). No task commit (read-only); this progress commit is the evidence carrier. Next: T2 (hooks README, S-001).
+
+## Task ledger — T2–T6 (recorded 2026-12-24T22:23:37Z)
+
+| Task | Scenario | Commit | Validation evidence (red → green) |
+|---|---|---|---|
+| T2 hooks README | S-001 | `4541926` | RED: 2 stale hits. GREEN: `eleven\|Two are reminders` exit 1; 12/12 hooks exactly once in Scripts table AND manual loop (presence + DUP loops silent); "To remove:" content 0 digits; diff = 2 claim-local hunks. |
+| T3 slash README | S-002 | `889f30f` | RED: MISSING session-end + ships-four hit. GREEN: 5/5 commands exactly once; `ships four` exit 1; session-end row text derived from session-end.md frontmatter, cross-checked docs/spec/session-end.md; extraction note kept. |
+| T4 root README+AGENTS | S-003 | `8680318` | RED: 5 numeral sites + Backlog-Overseer missing (row x0, picker, list). GREEN: five-workflow grep exit 1; 6/6 table rows exactly once; picker read-back names all six distinctly; AGENTS :11 lists six stems; Backlog-Overseer row consistent with workflows README :14. |
+| T5 residual sweep | S-004 | `afed75f` | RED: 4 hits (3x seventeen, five workflows). GREEN: `seventeen\|(five\|5) (RPCE )?workflows` exit 1 across all 7 DOCS; broad numeral sweep 5 residual hits judged non-inventory (#12/#14/#25 issue refs, verification dates, opencode v2.2.5, list-index "5."); workflows+skills READMEs re-read clean, zero edits. |
+| T6 install claims | S-005 | `0cb9451` | Installer identity proven first (diff-exit 0 vs d5ab7a3 + sha256 `63678de5…`; T1 full read-through = current bytes). RED: 5 WIL MISSING + `Nothing else` + `.mjs` hits. GREEN: WIL 5/5 required strings present; `Nothing else` exit 1; `.mjs` exit 1; `git diff --exit-code START -- scripts/` clean; compat Hooks row changed opencode cell ONLY (Codex cell untouched — #39 boundary held); hooks README merge-safety narrowed to the two verified Codex uninstall behaviors + opencode plain-JSON limit; 9 claim-local edit sites (3 new WIL bullets, activation, org section, manual-block qualification, style-guide env-gating correction, installer row ×2, compat cell, merge-safety). |
+
+- **Review cycle count:** 0 P0/P1 findings from per-task validations (all deterministic-green). Consolidated independent review scheduled at closeout per budget plan (ordinary-oracle: 1 full-diff review + 1 reserve revalidation).
+- **Repeated-finding ledger:** empty.
+- **Mode note:** all five tasks ran Implement mode (red confirmed before each edit; green validated per plan's exact success criteria plus exact-once additions from the readiness consult).
