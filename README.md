@@ -64,6 +64,9 @@ What it links (it scans these dirs — drop in a new file/dir and the next run l
 - every `.py` in `.agents/hooks/` → `~/.claude/hooks/`, registered in `~/.claude/settings.json` (Claude Code)
 - every `*.md` in `.agents/rules/` (excl. README) → `~/.claude/rules/` and `~/.agents/rules/` (the generic rule core)
 - the same rules (public core + org overlay) **generated** into `~/.codex/AGENTS.md` — Codex has no rules directory (its `~/.codex/rules/` is a Starlark permission DSL, not markdown), so its single global instruction file is generated with a `repoprompt_managed` marker: idempotent on re-run, never clobbers foreign content, removed by `--uninstall` only when the marker is present
+- the same generated rules for opencode and pi → `~/.config/opencode/AGENTS.md` and `~/.pi/agent/AGENTS.md` (honoring `PI_CODING_AGENT_DIR` when set) — neither runtime discovers rules dirs, so each gets the same marker-owned generated file, with the same conflict and `--uninstall` qualifications as Codex's
+- with `--org-repo=<path>`: `<org>/.agents/rules/*.md` (excl. `README.md`/`global.md`) → both rules homes (and into the generated files above), and `<org>/.agents/workflows/*.md` (excl. README) → the RPCE Workflows directory
+- hook registrations per runtime: Claude Code → `~/.claude/settings.json`; Codex → the global hook layer `~/.codex/hooks.json` (a subset — it wires 9 of the 12 hook scripts; no Codex wiring for `delegation-reminder`, `design-drift-reminder`, `decision-filing`); opencode → the plugin package appended to the `plugin` array in `~/.config/opencode/opencode.jsonc` (plain-JSON config only — a config with comments is skipped with a manual hint)
 - optionally, your **custom style guide** (`--style-guide=<path>`) → `~/.agents/style-guide.md` — a single generic pointer; skills that draft prose you will publish or send follow it when it is present ([details](#custom-style-guide-optional))
 
 **Your organization repo (optional):** if you keep org-specific (non-public) content in an org repo, pass it at install time — definition, when you need one, and every way to configure it in [**Your organization repo**](#your-organization-repo-optional), after the worked example below.
@@ -72,7 +75,7 @@ For each link it prints `linked` (was missing), `ok` (already points here), `rel
 
 Then restart RepoPrompt CE and open the workflows picker — Spec, Test, Loop, Deep Review, Backlog, Backlog-Overseer should all appear.
 
-Hooks are active after install + restart (Claude Code); Codex/opencode activate automatically when working in this repo. Manual wiring and undo: [`hooks/README.md`](.agents/hooks/README.md).
+Hooks are active after install + restart (Claude Code). The installer also maintains the global Codex hook layer `~/.codex/hooks.json` (every repo — review/trust it once via Codex's `/hooks`) and registers the opencode plugin package globally in `~/.config/opencode/opencode.jsonc`, so both runtimes are wired outside this repo too. Manual wiring and undo: [`hooks/README.md`](.agents/hooks/README.md).
 
 ### Run — a worked example
 
@@ -101,7 +104,7 @@ $EDITOR .agents/rules/myorg-private.md   # your private exceptions to global.md;
 $EDITOR docs/style-guide.md              # your house style — starter template in Custom style guide below
 ```
 
-**What the installer does with it.** `--org-repo` links `<org>/.agents/rules/*.md` (except `README.md` and `global.md` — that name stays the public core) into `~/.claude/rules/` and `~/.agents/rules/`, alongside this repo's `global.md`, and generates the same rules into `~/.codex/AGENTS.md` for Codex (see the [install list](#option-b--run-the-installer-yourself)); if `<org>/docs/style-guide.md` exists — links it as your [custom style guide](#custom-style-guide-optional) too. Nothing else in the org repo is touched; org-private skills and commands follow your org repo's own install docs.
+**What the installer does with it.** `--org-repo` links `<org>/.agents/rules/*.md` (except `README.md` and `global.md` — that name stays the public core) into `~/.claude/rules/` and `~/.agents/rules/`, alongside this repo's `global.md`, and includes the same rules in the generated files for Codex, opencode, and pi (see the [install list](#option-b--run-the-installer-yourself)); links `<org>/.agents/workflows/*.md` (excl. README) into the RPCE Workflows directory; and if `<org>/docs/style-guide.md` exists — links it as your [custom style guide](#custom-style-guide-optional) too. Org-private skills and commands follow your org repo's own install docs.
 
 **Configure it** (flag and env forms; both idempotent):
 
@@ -112,7 +115,7 @@ ORG_REPO="$HOME/Sites/myorg" bash scripts/install.sh     # env form
 
 - **At install time** — pass the flag with Option B, or name the path in your Option A prompt.
 - **After install** — re-run the same command; adding or changing the org repo later is just another idempotent run.
-- **Fully manual** (what the flag automates):
+- **Fully manual** (the rules-overlay portion of what the flag automates; the flag also links org-overlay workflows into the RPCE Workflows directory and auto-links the conventional style guide):
 
 ```bash
 for t in "$HOME/.claude/rules" "$HOME/.agents/rules"; do
@@ -134,7 +137,7 @@ bash scripts/install.sh --style-guide="$HOME/Sites/myorg/docs/style-guide.md"   
 STYLE_GUIDE="$HOME/Sites/myorg/docs/style-guide.md" bash scripts/install.sh     # env form
 ```
 
-The conventional home is `<org>/docs/style-guide.md`: with `--org-repo` given and no explicit `--style-guide`, a guide found there is linked automatically (the org repo's content at a conventional path is the opt-in, same as the rules overlay); an explicit `--style-guide` always overrides. Nothing is ever created or seeded for you — absence is a valid state, and the installer says so on every run. Fully manual (what the flag automates):
+The conventional home is `<org>/docs/style-guide.md`: with `--org-repo` given and no style guide configured — no `--style-guide` flag and no nonempty `STYLE_GUIDE` env — a guide found there is linked automatically (the org repo's content at a conventional path is the opt-in, same as the rules overlay); an explicitly configured guide, flag or env, always wins. Nothing is ever created or seeded for you — absence is a valid state, and the installer says so on every run. Fully manual (what the flag automates):
 
 ```bash
 ln -sfh "$HOME/Sites/myorg/docs/style-guide.md" "$HOME/.agents/style-guide.md"
@@ -172,7 +175,7 @@ Delete what you don't care about; presence at the conventional path is what acti
 | `.agents/rules/global.md` | Cross-cutting hard rules (git safety, stable IDs, minimalism, reconciliation gates). |
 | `.agents/hooks/` | Canonical Python hooks enforcing those rules. See [`hooks/README.md`](.agents/hooks/README.md). |
 | `docs/spec/` | Dogfooded specs + conformance matrices. Every workflow/skill/hook should have one (see [`docs/spec/README.md`](docs/spec/README.md) for current coverage). |
-| `scripts/install.sh` | Idempotent installer — symlinks workflows/skills/commands/rules, registers Claude Code hooks, links an org repo's private rules overlay via `--org-repo`, and an optional custom style guide via `--style-guide` (auto-linked from `<org>/docs/style-guide.md` when `--org-repo` is given) (`--dry-run`, `--uninstall`). |
+| `scripts/install.sh` | Idempotent installer — symlinks workflows/skills/commands/rules; generates the rules into `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, and `~/.pi/agent/AGENTS.md` for runtimes without rules-dir discovery; registers hooks in `~/.claude/settings.json` (Claude Code), the global Codex hook layer `~/.codex/hooks.json`, and the opencode plugin package in `~/.config/opencode/opencode.jsonc`; `--org-repo` links an org repo's private rules overlay and its org-overlay workflows, and auto-links the conventional style guide; `--style-guide=<path>` links one explicitly (`--dry-run`, `--uninstall`). |
 | `scripts/sync-maintainability-review.mjs` | Re-syncs the vendored `maintainability-review` lens from upstream. |
 | `AGENTS.md` | Agent guide for working in this repo (`CLAUDE.md` is a symlink to it). |
 
@@ -212,7 +215,7 @@ node scripts/sync-maintainability-review.mjs --update   # re-sync skill + Deep R
 | Skills | `.claude/skills` + `~/.claude/skills` | `.agents/skills` + `~/.agents/skills` | `.agents/skills` | `.agents/skills` | `.agents/skills` + `~/.agents/skills` | scans all skill sources per backend |
 | Commands | `~/.claude/commands` | `~/.codex/prompts` (deprecated → skills) | `.opencode/commands/` (not wired by the installer) | — | — (skills become slash commands in its TUI) | `~/.agents/slash` + workspace `.agents/slash` |
 | Rules | portable | portable (installer generates `~/.codex/AGENTS.md`) | portable (installer generates `~/.config/opencode/AGENTS.md`) | portable (installer generates `~/.pi/agent/AGENTS.md`) | — | — |
-| Hooks | `~/.claude/settings.json` | `.codex/hooks.json` | `.opencode/plugins/*.mjs` | not yet supported | — | — |
+| Hooks | `~/.claude/settings.json` | `.codex/hooks.json` | plugin package → `~/.config/opencode/opencode.jsonc` | not yet supported | — | — |
 
 **Support tiers** — Tiers are support expectations, not removal (owner-ratified in #39).
 - **First-class** — Claude Code and Codex: full hook wiring (gates and reminders) stays guaranteed and tested; hook changes are verified on Claude Code and Codex before landing. Codex's standing reflects its role in oracle/spec/planning/verification work, where the spec and review gates matter most. Per-runtime wiring facts live in [`.agents/hooks/README.md`](.agents/hooks/README.md).
