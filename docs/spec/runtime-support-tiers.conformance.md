@@ -20,7 +20,7 @@ Audit: 2026-12-24, Loop epoch e1 (orchestrated). All evidence read from the work
 | Proposed Surface | README.md — Runtime compatibility table + tier-definitions block | Conformed | README.md:209 (tier row) and README.md:216-223 (**Support tiers** block between the table and **Standards** at README.md:224, blank-line separated) | Exactly two insertion hunks in the --unified=0 patch vs d5ab7a3; numstat 9 insertions 0 deletions; `git diff --check` silent |
 | Proposed Surface | .agents/hooks/README.md — best-effort note | Conformed | .agents/hooks/README.md:36-39 — subsection inserted immediately before `## Scope: repo-scoped vs global` (now at .agents/hooks/README.md:40) | One insertion hunk; numstat 4 insertions 0 deletions; `git diff --check` silent |
 | Proposed Surface | docs/spec/runtime-support-tiers.md — the contract | Conformed | Blob 80b6b779 at d582249; `git diff --exit-code e7a311b -- docs/spec/runtime-support-tiers.md` clean — untouched during implementation | |
-| Proposed Surface | docs/spec/README.md — spec-index row | Not-built | `grep -nF 'runtime-support-tiers.md' docs/spec/README.md` returns no match (exit 1) at audit time | Landing-layer-owned per plan Task 3 authority boundary; the implementer has no authority to add or waive a Proposed Surface element. #39 does not close until the landing layer lands the row and refreshes this entry to Conformed with evidence |
+| Proposed Surface | docs/spec/README.md — spec-index row | Conformed | Row landed by the Backlog layer in the closing commit ("Runtime support tiers: land spec-index row + conformance refresh (Fixes #39)", 2026-12-24): `[Runtime Support Tiers](runtime-support-tiers.md)` linked to #39, status `active`, placed after the opencode/pi row; `grep -nF 'runtime-support-tiers.md' docs/spec/README.md` now matches. Audit-time absence (grep exit 1 at 1b75180) recorded in the Loop progress doc | Landing-layer-owned per plan Task 3 authority boundary; completed by the landing layer under authorization revision 1; see the landing record below |
 | Proposed Surface | docs/spec/runtime-support-tiers.conformance.md — closeout matrix | Conformed | This document, produced by the implementation-audit closeout per repo policy | |
 | Constraints | Owner-ratified decision, not open to re-litigation | Conformed | README.md:216 — "(owner-ratified in #39)" | The docs state the decision; nothing re-litigates it |
 | Constraints | Codex's first-class standing reflects its oracle/spec/planning/verification role | Conformed | README.md:217 — compound verbatim | |
@@ -36,6 +36,21 @@ Audit: 2026-12-24, Loop epoch e1 (orchestrated). All evidence read from the work
 
 ## unreconciled
 
-- docs/spec/README.md index row — Not-built. Disposition: to-fix; owner: landing layer; NOT waived.
-  - rationale: landing-layer-owned surface element (orchestrator assignment recorded in plan Task 3 and the Loop brief, authorization revision 1, 2026-12-24 — the assignment carries conformance_acceptances: none, i.e. no acceptance of the item's absence); the implementer has no authority to add or waive a Proposed Surface element; #39 closure is blocked (conformance state: blocked_unaccepted) until the landing layer lands the row and refreshes this entry to Conformed with evidence (plan Landing handoff: after the #37-first rebase, re-baseline the diff checks to the new merge-base, re-run the Task 1-2 phrase checks and read-backs, refresh the path:line evidence).
-  - recorded: 2026-12-24
+None. The single audit-time item (docs/spec/README.md index row, Not-built at 1b75180) was
+landing-layer-owned and is Conformed in the closing commit — see the landing record below.
+
+## Landing record (Backlog layer, authorization revision 1)
+
+- Landing A: merge `0c769a2` ("Runtime support tiers: mark CC+Codex first-class, opencode/pi
+  best-effort (Refs #39)") on local+origin main, pushed 2026-12-24 — branch content landed
+  with no conflicts (main sat at the branch base d5ab7a3).
+- Landing-layer revalidation on landed main @ `0c769a2`: exact-row grep count 1; block phrase
+  checks pass; hooks-note heading count 1; path:line evidence re-checked (README line numbers
+  unchanged by the merge — the landed tree equals the audited branch content).
+- Closing commit ("Runtime support tiers: land spec-index row + conformance refresh
+  (Fixes #39)", 2026-12-24): spec-index row landed (linked to #39, status `active`);
+  spec frontmatter `status: draft` → `active` (repo convention, cf. client-archive-sync);
+  this matrix entry refreshed with landing evidence; conformance state → passed.
+- Landing order note: #39 landed first (fewest recorded overlaps vs the concurrent #37
+  branch, per the serial rebase-merge tie-break); the #37 branch rebases onto the updated
+  default at its own landing, with combined-result revalidation owned by #37's plan.
