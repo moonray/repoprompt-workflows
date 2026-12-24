@@ -181,3 +181,43 @@
 - **Boundary (final, re-verified):** tree clean; `--no-renames --name-status START..HEAD` = exactly M×5 maintained docs + M progress doc (authorized) + A matrix; `d5ab7a3..HEAD` on docs/{spec,plans,progress} = **A-only** (spec, plan, matrix, progress doc) — zero M/D/R on pre-existing dated records; whitespace clean; untracked clean; `git diff --exit-code START -- scripts/` clean (installer untouched).
 - **Hand-offs for the orchestrator:** (1) `register_codex_global` uninstall defect — in the matrix's Hand-offs section, to be filed as a script issue; (2) R2's standing lane-3 dissent on the merge-safety lead clause (matrix records it verbatim); (3) record-only observations (old `.mjs` path bullet; "All indexed specs are implemented"; AGENTS "no test suite" vs hook `*.test.mjs`; activation-conclusion breadth note); (4) landing-layer-owned: spec-index row + spec frontmatter status flip.
 - **Resume instruction:** epoch is complete and paused at merge_ready; a steer either (a) directs publication/landing from Backlog's side, or (b) raises follow-ups — re-enter from this progress doc's Final state section; the worktree/branch remain as-is (no push/PR/merge/issue-status actions taken).
+
+## Release record (epoch e1 TERMINATED, 2026-12-24T22:35:59Z)
+
+**Release received from the landing layer (orchestrator, 2026-12-24):** verification complete — all review dispositions upheld (F1–F5 fixes verified on the combined tree; F6/F7 rejections accepted on the recorded evidence; the R2 lane-3 dissent noted for the operator rollup, correctly left unfixed below the classification trigger). This session is released; finalize and terminate.
+
+**Landing sequence (orchestrator; ground-truth verified read-only by this session before recording):**
+- Sibling #39 landed first; this branch rebased onto the updated default (main `e45daea`) — all 17 commits replayed, **zero conflicts** (line-local discipline held at the compat seam).
+- Landing A: merge `fe9d865` ("Refs #37") on local+origin main.
+- Closing set: `7feb1a3` ("Stale artifact counts: land spec-index row + conformance refresh (Fixes #37)") — spec-index row (linked #37, status `active`), spec frontmatter `draft` → `active`, matrix landing record appended. Both landing-layer-owned dispositions completed. GitHub auto-close fired; track-work close reconciled; close comment `issues/37#issuecomment-8048343182`.
+- Combined-result revalidation re-run by the landing layer on the rebased branch: stale greps, membership checks, #39-insertion integrity, installer-untouched — all pass (attested by the orchestrator; the merged main content was independently spot-checked below).
+
+**Verified on disk by this session (read-only, main checkout + this worktree):** main HEAD `7feb1a3` with `fe9d865` beneath it carrying the replayed lineage; my content live on main — `:3` "Orchestrated **workflows**" intro, `:28` Backlog-Overseer row, `:218` Hooks-row opencode plugin-package cell, "when present and no style guide is configured" present, `ships four` absent; spec-index row at `docs/spec/README.md:17` linked to #37 with status `active`; spec frontmatter `status: active`; matrix carries the Backlog-layer landing record (`## Landing record (Backlog layer, authorization revision 1)`); `scripts/` unchanged `d5ab7a3 → main`. This worktree: branch `backlog/37-stale-artifact-counts`, HEAD `d5ffe32` (rebased), tree clean.
+
+**REBASE NOTE — read before chasing any SHA in this document:** every commit SHA cited in the sections above is **pre-rebase history** (the branch was rebased after the merge_ready report). Post-rebase equivalents (17 replays onto `e45daea`):
+
+| Pre-rebase | Post-rebase | Commit |
+|---|---|---|
+| `b652797` | `27ab044` | spec prep |
+| `5a77fc9` | `230b1d5` | plan prep |
+| `1b75cda` | `e56d669` | loop e1 init |
+| `6f4b330` | `1ecfd50` | phase 2 readiness |
+| `8d841bf` | `dcda6df` | oracle readiness verdict + preflight (pinned START) |
+| `4042bc4` | `27ff959` | T1 baseline |
+| `4541926` | `e6e9c96` | T2 hooks README (S-001) |
+| `889f30f` | `6d6ab95` | T3 slash README (S-002) |
+| `8680318` | `f70a9b0` | T4 root README + AGENTS (S-003) |
+| `afed75f` | `ff91696` | T5 residual sweep (S-004) |
+| `0cb9451` | `37b8b3c` | T6 install claims (S-005) |
+| `6c2ea38` | `7bb642c` | task ledger |
+| `9a901df` | `0e9d3d1` | conformance matrix |
+| `a10b5c9` | `3370ebb` | matrix numstat note |
+| `5811280` | `77aeeb1` | review fixes round 1 (F1–F3, F4/F5 first pass) |
+| `0d21e8c` | `1b843f0` | review fixes round 2 (F4/F5 completed) |
+| `6ec8d46` | `d5ffe32` | closeout / merge_ready |
+
+Durable anchors: main commits `fe9d865` (Refs #37) and `7feb1a3` (Fixes #37); issue #37 closed.
+
+**Hand-offs — final state (accepted by the landing layer):** the `register_codex_global` uninstall defect is to be filed as a new tracked rpw issue by the orchestrator; the review-mode diff-scoping process finding and the record-only staleness items (old `.mjs` path bullet; "All indexed specs are `implemented`"; AGENTS "no test suite" vs hook `*.test.mjs`) go to the operator rollup.
+
+**Lifecycle: TERMINATED** (released; epoch e1 closed; not steerable; worktree/branch preserved as-is; no push/PR/merge/issue-status action taken by this session at any point). This release record is the epoch's final artifact on this branch; carrying it to main, if desired, is landing-layer-owned.
