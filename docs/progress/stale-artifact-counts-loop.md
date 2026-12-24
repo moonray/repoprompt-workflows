@@ -143,3 +143,41 @@
 - **Review cycle count:** 0 P0/P1 findings from per-task validations (all deterministic-green). Consolidated independent review scheduled at closeout per budget plan (ordinary-oracle: 1 full-diff review + 1 reserve revalidation).
 - **Repeated-finding ledger:** empty.
 - **Mode note:** all five tasks ran Implement mode (red confirmed before each edit; green validated per plan's exact success criteria plus exact-once additions from the readiness consult).
+
+## Review and escape ledger (closeout, recorded 2026-12-24T22:32:13Z)
+
+**Round 1 — full-diff review** (3-lane oracle group `7E2A55EA`, Review & Refine lead `claude_code__opus:medium`; ordinary verdict 1/2, attempt 1/4): unanimous verdict `findings`, no P0. Dispositions:
+- F1 P2 `README.md` re-armed "9 of the 12" (lanes 1+2 fix, lane 3 accept) → **fixed** `5811280` — numeral dropped; subset + named exceptions carry the fact; spec's load-bearing test governs.
+- F2 P2 `README.md` opencode activation unconditional (3/3) → **fixed** `5811280` — plain-JSON qualifier inline.
+- F3 P2 `README.md` org-section style-guide condition (2 lanes) → **fixed** `5811280`.
+- F4/F5 P2 installer-row auto-link unconditional (lane 3) → **fixed** `5811280` ("when present"), then **completed** `0d21e8c` with the revalidation panel's unanimously prescribed wording ("when present and no style guide is configured").
+- F6 nit `.agents/hooks/README.md` :28 deletion removed rationale/backstops → **rejected with evidence**: backstop survives verbatim at Known limits (`:111`), classification at `:3` + 5 reminder table rows; spec S-001 Then permits "dropped"; plan chose drop with this exact rationale.
+- F7 P1 `.agents/hooks/README.md` merge-safety lead clause → **rejected 2:1**: lanes 1+2 accepted the same sentence against ground truth; plan's required narrowing met (both Codex behaviors + opencode limit named inline).
+- Q-check `docs/README.md` "the workflows" coverage → **verified accurate** (spec index lists all six workflow specs).
+
+**Round 2 — revalidation** (3-lane group `1D8EE637`; ordinary verdict 2/2, attempt 2/4): F1–F3 **confirmed closed unanimously**; R1 upheld unanimously; F4/F5 judged partly closed (presence-only gate, inconsistent with the org section) → completed `0d21e8c` with the panel-prescribed wording; R2 **sustained rejected 2:1** (second consecutive round). R2 status: two observations of the same signature, zero fix attempts — below the classification trigger (2 failed fixes / 3 observations); classification budget untouched. **Disclosed to orchestrator at merge_ready:** lane 3's standing dissent (replace "Each merge is safe:" with a neutral lead); record-only: activation-conclusion breadth (qualifier in same sentence), the merge-safety "backup" item's whole-list-reading nuance (verified code fact recorded in the matrix: the Codex uninstall branch performs no backup).
+
+**Repeated-finding policy:** no signature reached a trigger; no classification consult used.
+
+## Oracle budget accounting (final)
+
+- Readiness key `#37:spec=6d17e2cf;plan=f4086e40;base=d5ab7a3`: CLOSED with verdict (attempt 1 transport-refused, attempt 2 succeeded — 1 substantive verdict). Key budget fully consumed, verdict in hand.
+- Ordinary-oracle lineage (orchestrated ceiling 2 verdicts / 4 attempts): **2/2 verdicts consumed, 2/4 attempts** (closeout review + revalidation). F4/F5 closure evidence = unanimous panel prescription + re-run mechanical gates; no third fresh review possible within the epoch (disclosed).
+- Classification: 0 used (no trigger met).
+
+## Closeout gates
+
+- **Spec-conformance matrix:** `docs/spec/stale-artifact-counts.conformance.md` (committed `9a901df`, amended `a10b5c9` + review rounds `5811280`/`0d21e8c`). audited = Goals 1–3, S-001..S-006, full Proposed Surface, all seven maintained docs, Constraints, Non-Goals; **unreconciled = []**; landing-layer-owned dispositions disclosed (spec-index row; spec frontmatter status flip); new-artifact authorization (revision 1) disclosed.
+- **Documentation drift audit (document-skill equivalent, inline — reasoning: the change is entirely documentation; the repo's document skill audits doc-vs-CODE drift and there is no changed code; the spec's Constraints already bound out-of-set findings to record-only):** repo-wide stale-phrase sweep outside the maintained set — every hit is a pre-existing **dated record** (`docs/spec/README.md:52` "5 workflows, 17 skills, and 7 hooks" — the spec's own named example; `docs/progress/backlog-30-loop.md:178`; `docs/progress/backlog-49-loop.md:560`; `docs/spec/generated-artifact-guardrails.conformance.md:32`) or this change's own contract artifacts. All record-only per S-006/Non-Goals; none fixed. No maintained doc carries a stale claim (final gates green).
+- **User-testing:** N/A — no UI surface in this issue (per brief; recorded). A unit/contract-style grep validation is never labeled user-testing.
+- **CI:** no push occurred (Loop stops at merge_ready; publication/landing Backlog-owned) — no CI observation due.
+- **Amendment ledger:** none — the brief carried `amendments=none`; no amendment was presented during the epoch.
+
+## Final state (merge_ready)
+
+- **Lifecycle:** live `paused` (persisted; awaiting orchestrator steer — session NOT terminated).
+- **Pipeline phase:** merge_ready. **Maintenance outcome: committed_complete.**
+- **Implementation commit range (per brief): `5a77fc9..HEAD`** (HEAD = final progress commit of this epoch). Task-delta range vs pinned START `8d841bf`: docs commits `4541926`, `889f30f`, `8680318`, `afed75f`, `0cb9451`, review-fix commits `5811280`, `0d21e8c`; matrix commits `9a901df`, `a10b5c9`; progress commits `1b75cda`, `6f4b330`, `8d841bf`, `4042bc4`, `6c2ea38`, + this one.
+- **Boundary (final, re-verified):** tree clean; `--no-renames --name-status START..HEAD` = exactly M×5 maintained docs + M progress doc (authorized) + A matrix; `d5ab7a3..HEAD` on docs/{spec,plans,progress} = **A-only** (spec, plan, matrix, progress doc) — zero M/D/R on pre-existing dated records; whitespace clean; untracked clean; `git diff --exit-code START -- scripts/` clean (installer untouched).
+- **Hand-offs for the orchestrator:** (1) `register_codex_global` uninstall defect — in the matrix's Hand-offs section, to be filed as a script issue; (2) R2's standing lane-3 dissent on the merge-safety lead clause (matrix records it verbatim); (3) record-only observations (old `.mjs` path bullet; "All indexed specs are implemented"; AGENTS "no test suite" vs hook `*.test.mjs`; activation-conclusion breadth note); (4) landing-layer-owned: spec-index row + spec frontmatter status flip.
+- **Resume instruction:** epoch is complete and paused at merge_ready; a steer either (a) directs publication/landing from Backlog's side, or (b) raises follow-ups — re-enter from this progress doc's Final state section; the worktree/branch remain as-is (no push/PR/merge/issue-status actions taken).
