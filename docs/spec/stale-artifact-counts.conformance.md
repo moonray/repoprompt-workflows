@@ -72,6 +72,10 @@
 - Verified accurate and left unchanged: `README.md` uninstall comment (`--uninstall` shorthand, not a complete list), compat Rules row, compat Codex cell, hooks README "All three generated files", skills README Claude-discovery wording.
 - Final numeral-sweep residuals judged non-inventory: plan-mandated "9 of the 12 hook scripts" (scope qualifier with the three exceptions named — load-bearing, no complete positive enumeration adjacent), "invoked three ways" (adjacent three-bullet enumeration, accurate), issue refs `#12/#14/#25`, verification dates, `opencode run v2.2.5`, list index `5.`.
 
+## Numstat vs expected impact (plan: "diagnostic, not an acceptance threshold")
+
+Final `git diff --numstat START..HEAD`: `README.md` 16+/12-, `AGENTS.md` 5+/5-, `.agents/hooks/README.md` 2+/4-, `.agents/slash/README.md` 2+/1-, `docs/README.md` 1+/1-, workflows/skills READMEs 0 (audited clean), matrix 79+/0-, progress doc 45+/0-. The plan's `~11` README "edit sites" counts claims, not insertions — the delta is mechanical: the three inserted What-it-links bullets and the two T6 sentence rewrites the impact table folds into "install bullets/rows/section fixes". Slash (`+1 row, −1 sentence`), docs/README (`1 phrase`), and the zero-edit docs match the plan's expectation exactly. Every hunk is claim-local per the START name-status diff above.
+
 ## Boundary + coverage proof
 
 - **audited:** Goals 1–3; S-001..S-006 (each with green implementation-time validation evidence above); Proposed Surface in full (four artifact classes with observed member sets; the complete install-behavior section list); the maintained-doc set (all seven, including the two clean); Constraints (the inventory-claim definition applied at every judgment; the ratified drop-or-derive rule applied — the only re-stated numeral is the plan-mandated T6 scope qualifier, judged and disclosed above; the sibling-#39 boundary held — the compat Hooks row changed the opencode wiring cell only, no tier wording); Non-Goals (installer/hooks/workflows/skills/commands untouched — `git diff --exit-code START -- scripts/` clean; no tier or support-level marking; no restructuring; dated records untouched).
