@@ -14,6 +14,7 @@ Canonical behavioral contracts. Each spec describes *what* and *why*; plans (der
 | [Generated-Artifact Guardrails](generated-artifact-guardrails.md) | [#30](https://github.com/moonray/repoprompt-workflows/issues/30) | active |
 | [opencode/pi Rules Parity](opencode-pi-rules-parity.md) | [#25](https://github.com/moonray/repoprompt-workflows/issues/25) | active |
 | [Runtime Support Tiers](runtime-support-tiers.md) | [#39](https://github.com/moonray/repoprompt-workflows/issues/39) | active |
+| [Stale Artifact Counts in Maintained Docs](stale-artifact-counts.md) | [#37](https://github.com/moonray/repoprompt-workflows/issues/37) | active |
 | [Spec Generation Workflow](spec.md) | none | implemented |
 | [Test Generation Workflow](test.md) | none | implemented |
 | [Loop Workflow](loop.md) | none | implemented |

@@ -1,7 +1,7 @@
 ---
 title: Stale Artifact Counts in Maintained Docs
 issue: 37
-status: draft
+status: active
 ---
 
 # Stale Artifact Counts in Maintained Docs
