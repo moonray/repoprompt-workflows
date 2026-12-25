@@ -1,7 +1,7 @@
 ---
 title: Codex Global Hooks Uninstall Safety
 issue: 41
-status: draft
+status: active
 ---
 
 # Codex Global Hooks Uninstall Safety
