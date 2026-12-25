@@ -257,7 +257,10 @@ PY
 # including-future-ones mechanism. Scripts resolve via $HOME/.claude/hooks (the symlinks
 # this installer maintains). One-time /hooks trust after the first write. Idempotent:
 # merges our registrations into an existing file without touching foreign entries;
-# --uninstall removes only entries that are exactly ours.
+# --uninstall removes only entries that are exactly ours — dry runs preview every outcome
+# and write nothing; foreign entries, pre-existing empty containers, and unrelated
+# top-level config are preserved (backup beside the rewrite); the file is removed only
+# when it holds nothing else.
 register_codex_global() {
   if ! command -v python3 >/dev/null 2>&1; then
     echo "  skip     ~/.codex/hooks.json (python3 not found — register manually)" >&2
