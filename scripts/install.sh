@@ -257,7 +257,10 @@ PY
 # including-future-ones mechanism. Scripts resolve via $HOME/.claude/hooks (the symlinks
 # this installer maintains). One-time /hooks trust after the first write. Idempotent:
 # merges our registrations into an existing file without touching foreign entries;
-# --uninstall removes only entries that are exactly ours.
+# --uninstall removes only entries that are exactly ours — dry runs preview every outcome
+# and write nothing; foreign entries, pre-existing empty containers, and unrelated
+# top-level config are preserved (backup beside the rewrite); the file is removed only
+# when it holds nothing else.
 register_codex_global() {
   if ! command -v python3 >/dev/null 2>&1; then
     echo "  skip     ~/.codex/hooks.json (python3 not found — register manually)" >&2
@@ -303,23 +306,51 @@ data["hooks"] = hooks
 ours = {h["command"] for ev in expected.values() for e in ev for h in e["hooks"]}
 if uninst:
     removed = 0
-    for ev, entries in expected.items():
-        lst = hooks.get(ev, [])
-        if not isinstance(lst, list): continue
-        for e in lst:
-            if not isinstance(e, dict): continue
+    new_hooks = {}
+    for ev, entries in hooks.items():
+        if not isinstance(entries, list):
+            new_hooks[ev] = entries; continue
+        new_lst = []
+        for e in entries:
+            if not isinstance(e, dict):
+                new_lst.append(e); continue
             hh = e.get("hooks")
-            if isinstance(hh, list):
-                before = len(hh)
-                e["hooks"] = [h for h in hh if not (isinstance(h, dict) and h.get("command") in ours)]
-                removed += before - len(e["hooks"])
-        hooks[ev] = [e for e in lst if isinstance(e, dict) and e.get("hooks")]
-        if not hooks[ev]: hooks.pop(ev, None)
-    write = removed > 0 and all(not v for v in hooks.values())
-    if write:
-        os.remove(path); print(f"  removed  {path} ({removed} hook registrations)")
+            if not isinstance(hh, list):
+                new_lst.append(e); continue
+            kept = [h for h in hh if not (isinstance(h, dict) and isinstance(h.get("command"), str) and h["command"] in ours)]
+            removed += len(hh) - len(kept)
+            if not kept and hh and not (e.keys() - {"matcher", "hooks"}):
+                continue  # this run emptied the entry AND it holds only installer structure — drop it (pre-existing empties and foreign fields survive)
+            e["hooks"] = kept; new_lst.append(e)
+        if not new_lst and entries:
+            continue  # this run emptied the event — drop the key (pre-existing empties survive)
+        new_hooks[ev] = new_lst
+    if not removed:
+        if dry:
+            print(f"    [dry-run] {path}: nothing to remove (nothing written)")
+        else:
+            print(f"  settings {path}: nothing to remove")
+        sys.exit(0)
+    if new_hooks:
+        data["hooks"] = new_hooks
     else:
-        print(f"  settings {path}: removed {removed} registrations" if removed else f"  settings {path}: nothing to remove")
+        data.pop("hooks", None)
+    if not data:
+        if dry:
+            print(f"    [dry-run] {path}: would remove the file — {removed} registrations, nothing else remains (nothing written)")
+        else:
+            os.remove(path)
+            print(f"  removed  {path} ({removed} hook registrations)")
+        sys.exit(0)
+    if dry:
+        print(f"    [dry-run] {path}: would remove {removed} registrations, rewrite with foreign content preserved (backup: {path}.bak) (nothing written)")
+    else:
+        shutil.copy2(path, path + ".bak")
+        d = os.path.dirname(path)
+        fd, tmp = tempfile.mkstemp(dir=d)
+        with os.fdopen(fd, "w") as f: json.dump(data, f, indent=2); f.write("\n")
+        os.replace(tmp, path)
+        print(f"  settings {path}: removed {removed} registrations (backup: {path}.bak) — foreign content preserved")
     sys.exit(0)
 added = 0
 for ev, entries in expected.items():
