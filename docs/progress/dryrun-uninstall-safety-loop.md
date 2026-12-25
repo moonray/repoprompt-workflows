@@ -1321,3 +1321,49 @@ FAIL: real-edge-entryfields (REVIEW-F1): .bak byte-equal pre-run
 FAIL: real-edge-entryfields (REVIEW-F1): removed 14, foreign-preserved wording
 FAIL: dry-edge-entryfields (REVIEW-F1): would-rewrite preview with 14
 (PASS=181 FAIL=4 — all other assertions green)```
+
+## Phase 6 — final review and closeout
+
+### Final full-diff review (3-lane oracle group — ordinary verdict 2 of 2; ceiling reached)
+
+All 3 lanes completed. Verdicts: sol-high "request changes" (1 P0), opus "approve with fixes" (1 P2), astra "no findings". Reconciliation:
+
+| Claim | Disposition |
+|---|---|
+| `.bak`-as-directory redirects `copy2` into itself, overwriting `hooks.json.bak/hooks.json` (sol-high P0) | **rejected — 3rd re-raise of the backup-destination staging family** (symlink → hardlink → directory). Classified at PLANNING time by the oracle itself (plan Non-goals: ".bak-destination pre-checks" rejected as beyond spec; house parity — the untouched install branch :344 and register_claude_settings use the identical copy2); spec Constraints freeze house-pattern writes. Zero failed fix attempts (disposition was scope rejection, ratified three times); astra this round explicitly endorsed the rejection. Factual behavior recorded in the hand-off list. |
+| "exactly ours" doc wording overclaims command-string ownership (opus P2) | **rejected** — the phrase is the spec's own canonical promise (spec Problem quotes it as the contract the code diverged from; Constraints: "differences in matcher, statusMessage, or timeout do not make an owned entry foreign"). Code, comment, and spec agree. |
+| Lanes could not read the real diff/logs/matrix (attestation-only limitation); prescribed mechanical preconditions | **accepted and performed**: name-status + hunk-scope verification (below), final harness re-run at exact HEAD (GREEN 185/0), conformance matrix audited-set check (unreconciled: []). |
+
+### Mechanical closeout evidence
+
+- `git diff --no-renames --name-status 9d12f5c..HEAD`: M .agents/hooks/README.md, A docs/progress/dryrun-uninstall-safety-loop.md, M docs/spec/README.md, A docs/spec/dryrun-uninstall-safety.conformance.md, M docs/spec/dryrun-uninstall-safety.md, M scripts/install.sh — nothing else.
+- install.sh hunks: exactly two — `@@ -257,7 +257,10` (doc comment) and `@@ -303,23 +306,51` (the uninst block). Scope confinement proven.
+- Final harness at HEAD (post-T4): **PASS=185 FAIL=0, harness exit 0** (log: run-final).
+- `bash -n scripts/install.sh`: clean before T2, after T2, after guard, after T4 (four gates).
+
+### Documentation drift audit (document skill, code mode, change-driven, dry-run — no apply needed)
+
+- **Affected docs reconciled in-change (T4, re-verified against final code):** `.agents/hooks/README.md` Automatic paragraph (exception clause retired; new claims match the code: dry honored every lane, owned-only removal, foreign entries + pre-existing empty containers + top-level config preserved, byte-exact backup beside the rewrite, delete only when nothing else remains); `scripts/install.sh` doc comment (same contract).
+- **Claims scanned corpus-wide (uninstall/dry-run/codex-hooks surface: README.md, AGENTS.md, .agents/*/README.md, .agents/rules|workflows|skills, docs/README.md):** all remaining claims concern untouched lanes (symlinks, marker files, style guide, claude settings, opencode jsonc, ci-push-gate's own --dry-run) or the generic installer rows — no drift, no proposed edits.
+- **Contract docs:** this issue's spec/plan quote the pre-fix defect as problem statements (blob-pinned contract text, by design); #37's records are frozen dated evidence. No contract conflicts with the final code.
+- **Index:** docs/spec/README.md row updated in T5 (draft→active, #37 `7feb1a3` convention verified per A6). Progress/matrix follow #37 precedent (not indexed).
+- **Unsupported claims:** none. **Volatile counts:** none in living docs (counts in the progress doc are frozen dated evidence). **Mission-echo / intent-lag:** no anchor candidates in scope; no new capability surface (no new flags per spec Non-Goals) → none.
+
+### user_testing
+
+n/a per brief (no UI — script + docs change only).
+
+### Oracle budget accounting (final)
+
+- readiness key: 1 substantive verdict (3-lane group) — consumed; transport history recorded (ask_oracle ×2 refused, context_builder ×1 dropped, oracle_send bound+sent).
+- ordinary lineage (orchestrated ceiling 2): task review (1) + final review (2) — ceiling reached.
+- classification: 0 consumed — the one triple-observed family (backup-destination staging) carries a planning-time oracle classification (beyond spec, plan Non-goals) cited at every disposition.
+
+### Final state
+
+- lifecycle state: **completed** (epoch e1); pipeline phase: **closeout — merge_ready**
+- implementation commits: 311a0d6 → 0cad332 → 98adf2b → 948a97f → 641386a → (this final progress commit); final range **9d12f5c..HEAD**
+- conformance matrix: `docs/spec/dryrun-uninstall-safety.conformance.md` (unreconciled: [])
+- spec status: draft→active + index row (repo convention)
+- Backlog-owned from here: publication, push, PR, landing, issue #41 status/close, replacement, cleanup. Never attempted here.
+- Resume note: if re-entry is needed, HEAD on backlog/41-dryrun-uninstall-safety is merge_ready; the harness at the verbatim record re-runs green against this HEAD; the only outstanding items are Backlog-layer landing actions.
