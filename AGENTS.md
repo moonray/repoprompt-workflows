@@ -24,7 +24,7 @@ This repo ships an agent workflow system for RepoPrompt CE: **workflows**, the *
 - **Stable identifiers.** Spec scenarios use `S-NNN` IDs; review findings carry stable signatures. Never renumber or reuse; if one is removed, mark it, don't shift the rest.
 - **Skill descriptions are triggers.** A skill's frontmatter `description` is what makes it fire. Before adding or renaming a skill, run the distinctness check in [`.agents/skills/README.md`](.agents/skills/README.md) — overlapping descriptions misfire.
 - **Hooks are runtime-agnostic Python.** Keep guarantee logic in `.agents/hooks/*.py` (JSON on stdin); register per backend. Prefer a reminder over a gate unless the guarantee is observably enforceable.
-- **Keep specs in sync.** `docs/spec/<name>.md` (with its `.conformance.md`) is the contract for workflow/skill `<name>`. A behavior change is reflected in its spec; status reflects reality (these are all `implemented`).
+- **Keep specs in sync.** `docs/spec/<name>.md` (with its `.conformance.md`) is the contract for workflow/skill `<name>`. A behavior change is reflected in its spec; status reflects reality.
 
 ## Verifying changes
 

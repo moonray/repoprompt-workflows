@@ -22,7 +22,7 @@ Canonical behavioral contracts. Each spec describes *what* and *why*; plans (der
 | [Backlog Workflow](backlog.md) | none | implemented |
 | [Backlog-Overseer Workflow](backlog-overseer.md) | none | implemented |
 | [Deep Review Workflow](deep-review.md) | none | implemented |
-| [Document Skill](document.md) | 3 | draft |
+| [Document Skill](document.md) | 3 | implemented |
 | [Spec Quality Skill](spec-quality.md) | none | implemented |
 | [Spec-Plan Readiness Skill](spec-plan-readiness.md) | none | implemented |
 | [Test Quality Skill](test-quality.md) | none | implemented |

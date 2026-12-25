@@ -1,7 +1,7 @@
 ---
 title: Document Skill
 issue: 3
-status: draft
+status: implemented
 ---
 
 # Document Skill
