@@ -316,8 +316,8 @@ if uninst:
                 new_lst.append(e); continue
             kept = [h for h in hh if not (isinstance(h, dict) and isinstance(h.get("command"), str) and h["command"] in ours)]
             removed += len(hh) - len(kept)
-            if not kept and hh:
-                continue  # this run emptied the matcher entry — drop it (pre-existing empties survive)
+            if not kept and hh and not (e.keys() - {"matcher", "hooks"}):
+                continue  # this run emptied the entry AND it holds only installer structure — drop it (pre-existing empties and foreign fields survive)
             e["hooks"] = kept; new_lst.append(e)
         if not new_lst and entries:
             continue  # this run emptied the event — drop the key (pre-existing empties survive)
