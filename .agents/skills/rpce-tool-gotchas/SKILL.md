@@ -5,7 +5,7 @@ description: RepoPrompt CE workspace-tool boundaries that agents keep re-learnin
 
 # RPCE tool gotchas
 
-Five verified facts about RepoPrompt CE's workspace tools and CLI, each costing real rework before it was encoded here (provenance: cross-workspace session mining, 2026-10 for §1–§2; single-session mining 2026-10-11 with three incidents for §3; the 2026-12-14 wrong-name absence incident for §4; the 2026-11-09 cross-workspace sweep for §3's collision additions and §5 — general facts, no single repo).
+Verified facts about RepoPrompt CE's workspace tools and CLI, each costing real rework before it was encoded here (provenance: cross-workspace session mining, 2026-10 for §1–§2; single-session mining 2026-10-11 with three incidents for §3; the 2026-12-14 wrong-name absence incident for §4; the 2026-11-09 cross-workspace sweep for §3's collision additions and §5 — general facts, no single repo).
 
 ## 1. Workspace file tools are root-scoped
 
