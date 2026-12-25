@@ -1,6 +1,8 @@
 # Agent Guide — repoprompt-workflows
 
-This repo ships an agent workflow system for RepoPrompt CE: **workflows**, the **skills** they invoke, slash **commands**, cross-cutting **rules**, enforcing **hooks**, and the dogfooded **specs** that document them.
+This repo ships an agent workflow system for RepoPrompt CE and the agent CLIs it drives: **workflows**, the **skills** they invoke, slash **commands**, cross-cutting **rules**, enforcing **hooks**, and the dogfooded **specs** that document them.
+
+> Anchor amendment 2026-12-25 — purpose scope extended to "and the agent CLIs it drives" (operator-ratified in session; intent audit rpw#45 draft).
 
 `CLAUDE.md` is a symlink to this file — edit here, not there.
 
