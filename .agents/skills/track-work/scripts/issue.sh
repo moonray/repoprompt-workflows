@@ -143,8 +143,8 @@ _pair_rel() {
   # Canonical single-slash repo-relative paths: a configured trailing slash or
   # doubled separator must never make a valid commit read as unexpected
   # (#40 review: git reports canonical paths; compare like with like).
-  item_rel=$(printf '%s' "${snap_item_path#"$repo_root"/}" | sed 's|//*|/|g')
-  index_rel=$(printf '%s' "$DIR_REL/README.md" | sed 's|//*|/|g')
+  item_rel=$(printf '%s' "${snap_item_path#"$repo_root"/}" | sed -e 's|//*|/|g' -e 's|^\./||')
+  index_rel=$(printf '%s' "$DIR_REL/README.md" | sed -e 's|//*|/|g' -e 's|^\./||')
 }
 
 cleanup() {
@@ -329,8 +329,8 @@ ledger_commit() {
     ledger_restore
     fail "ledger commit failed: $detail"
   fi
-  # Confinement: the landed commit must carry exactly the item and its
-  # index - no extras, no missing member. A pre-commit hook CAN stage extra
+  # Confinement: the landed commit must carry only the item and its
+  # index - no extras. A pre-commit hook CAN stage extra
   # paths into a pathspec commit (verified empirically) - git's mechanics,
   # not ours - so a widened or partial commit is reported loudly instead of
   # certified as success. core.quotePath=false keeps non-ASCII ledger
@@ -345,7 +345,10 @@ ledger_commit() {
   post=$(printf '%s\n' "$post" | grep -v 'tw-snap\.\|tw-git\.' || true)
   ledger_phase=""
   [ -z "$bad" ] || fail "ledger commit includes unexpected paths (hook?): $(printf '%s' "$bad" | tr '\n' ' ')"
-  [ "$n_cnames" -eq 2 ] || fail "ledger commit is incomplete (hook?): expected exactly the item and its index, got $n_cnames path(s)"
+  # git reports DELTAS: a legacy index committed ahead of its item (drift)
+  # yields a legitimate one-path pair commit; with no extra names, at least
+  # one pair member must have landed.
+  [ "$n_cnames" -ge 1 ] || fail "ledger commit is incomplete (hook?): expected the item and its index, got none"
   [ -z "$post" ] || fail "ledger not clean after commit: $(printf '%s' "$post" | tr '\n' ' ')"
 }
 

@@ -957,6 +957,28 @@ class TestFileLedgerCommit(FileBackendFixture):
         self.assertEqual(code, 0, out)
         self.assertEqual(env["evidence"]["check"], "commit")
 
+    def test_drifted_index_reconciles_without_false_failure(self):
+        # A legacy index committed AHEAD of its item (drift): the flip's
+        # commit legitimately carries only the item (the index is already
+        # correct), and git reports deltas - so the completeness invariant
+        # must accept a one-path pair commit instead of failing "incomplete"
+        # over a correct sync.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        readme = os.path.join(root, ".agents/issues/README.md")
+        with open(readme) as f:
+            drifted = f.read().replace("| draft |", "| in-progress |")
+        with open(readme, "w") as f:
+            f.write(drifted)
+        subprocess.run(["git", "-C", root, "add", ".agents/issues/README.md"],
+                       check=True, capture_output=True)
+        subprocess.run(["git", "-C", root, "commit", "-qm", "legacy drift: index ahead of item"],
+                       check=True, capture_output=True)
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.git_status(root), "")          # item+index reconciled
+        self.assertIn("status: in-progress", self.item_text(root, "ISSUE-001"))
+
     def test_engine_ledger_commits_are_not_landed_evidence(self):
         # Regression guard for the #40 fix: the engine's own ledger commits
         # reference the item but must not self-satisfy close's evidence gate;
