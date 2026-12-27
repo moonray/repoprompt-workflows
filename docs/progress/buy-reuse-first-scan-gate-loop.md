@@ -7,7 +7,7 @@ Owned path (the only pre-gate write exemption): `docs/progress/buy-reuse-first-s
 
 - **lineage:** rpw-38
 - **epoch:** 1 (entry maintenance_outcome: `committed_complete`; predecessor_handoff: none)
-- **lifecycle state:** live / working (steerable only as live `paused`; orchestrated mode)
+- **lifecycle state:** `completed` (epoch 1: T1–T5 + final review done; change-set merge-ready on this branch — never pushed, no PR, no issue-state change; T6/T7 pending follow-through per brief constraint 5; next action belongs to the Backlog parent: land, then a new epoch for the dogfood)
 - **pipeline phase:** 6 — closeout (final review reconciled; polish applied; merge-ready)
 - **invocation mode:** orchestrated (escalation principal = Backlog orchestrator; terminal blocked/handoff reports returned there; never ask the end-user)
 - **repo / worktree:** `/Users/bala/Sites/repoprompt-workflows`, root checkout (UNBOUND per route note — no worktree/branch creation or switching; keryxsolutions primary root untouched)
