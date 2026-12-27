@@ -4,8 +4,8 @@
 
 - **Lineage:** rpw-34 (issue moonray/repoprompt-workflows#34)
 - **Epoch:** 1 (maintenance_outcome=committed_complete, predecessor_handoff=none)
-- **State:** live (epoch 1 in run; terminal disposition recorded at closeout)
-- **Pipeline phase:** phase-6-closeout (T1–T3 complete; final review done; T4 conformance next)
+- **State:** completed (merge_ready — orchestrated; publication/landing/status/close remain Backlog-owned)
+- **Pipeline phase:** closed (T1–T4 + final review + conformance complete)
 - **Invocation mode:** orchestrated (escalation principal = orchestrator/Backlog; terminal blocked/handoff reports returned to orchestrator, never end-user asks)
 - **Worktree/branch:** repoprompt-workflows root checkout at `/Users/bala/Sites/repoprompt-workflows`, branch `backlog/34-one-behavior-one-code-path` (route note: NOT worktree-bound; no branch switching, no worktree creation, keryxsolutions primary root untouched)
 - **base_sha:** `bff00d4ac068b389429f9176f78ff77ac0cf93ac` (merge-base with main, observed)
@@ -38,7 +38,7 @@
 | T1 | Plan T1 | reads spec/plan/rule/workflows/installer; creates `docs/progress/backlog-34-loop.md` | loop | **done** | C2a=`478777e`; identity probes all green (HEAD 737ade8 clean desc of 2a81df8; blobs match tuple; merge-base main=bff00d4; rule byte-identical to base; counts 32/23/29/34; submodule materialized); fresh search recorded verbatim (10 queries, all exit 0, hits dispositioned; workflows exit 1 = zero inlines); installer ownership verified (install.sh:456/479/522/603/606/609) |
 | T2 | Plan T2 | `.agents/rules/global.md` (+ conditional copies: none found) | loop | **done** | C1=`55d34cb`; candidate validated pre-insertion (34 words, 0 em-dashes, phrases present); structural all green (numstat 1 0, neighbors 59/60/61, wc 34, label ×1, byte-restore cmp rc=0 29030=29030); semantic 8-case table PASS; recheck zero new normative hits; no conditional copies existed |
 | T3 | Plan T3 | `docs/progress/backlog-34-loop.md` (read-only installer/home inspection) | loop | **done** | C2b=`55871d2`; C1 contents verified (global.md only, 1 insertion); planned→final promotion `updated .agents/rules/global.md:60`; change-set home-free; homes pending (D5 default); symlinks resolve to this checkout (source visibility, not regeneration) |
-| T4 | Plan T4 | matrix, spec status, `docs/spec/README.md` row, final record | loop | pending | — |
+| T4 | Plan T4 | matrix, spec status, `docs/spec/README.md` row, final record | loop | **done** | C3=`312031f`; matrix `docs/spec/one-behavior-one-code-path.conformance.md` (unreconciled: []); D6 flips byte-proven (cmp rc=0 17201=17201; README only #34 cell; spec blob 903516b→53e70ef); staged set = exactly the four closeout files; post-C3 tree clean; whole change-set vs bff00d4 = planned artifacts only |
 
 **Mode decision (per task):** all four Implement mode — no covering implementation exists at epoch start (global.md is byte-identical to base bff00d4; verified in init). T2's "red" = the plan's structural probes failing on the pre-edit file (label count 0, numstat 0 0), "green" = passing post-edit; T1/T3/T4 are record-producing tasks validated by their own plan probes.
 
@@ -107,7 +107,8 @@ Reconciliation inventory (all items dispositioned; none rejected/unresolved):
 - 2026-12-27 phase-2: spec+plan read in full; deterministic gate PASS; maps persisted above.
 - 2026-12-27 phase-2/3: oracle readiness verdict implementable (group 2898E805, 3/3 lanes); delegation ledger finalized (writer dispatch unavailable in toolset — routing decision recorded above); BASE_REF resolved to main.
 - 2026-12-27 T1: probes green; search recorded; C2a=478777e. T2: C1=55d34cb (see ledger). T3: C2b=55871d2. Final review: group D0CE334D (see review ledger) — 5 record findings fixed with mechanical revalidation; rule line conforms on all elements.
-- **Resume instruction (as of this entry):** T4 — write conformance matrix `docs/spec/one-behavior-one-code-path.conformance.md`; D6 status flips (spec frontmatter + README #34 row) with byte-proof; final record §6/§7 into backlog-34-loop.md; stage exactly the four closeout files; commit C3; then closeout report. Tuple rpw-34/spec=903516b/plan=83f5376/cc=c760699.
+- 2026-12-27 T4: matrix written; D6 flips byte-proven; C3=312031f; tree clean. Documentation-drift audit (document-skill dry-run equivalence): the D2 discovery searches + per-hit dispositions cover every doc quoting the section — no operational runbook/slash/procedure describes it; historical "four bullets" statements are pinned to base `bff00d4` and correct as baselines; no unsupported claims added; generated homes = recorded-pending (regeneration-owned). No push (constraint 2) → no CI run to observe. spec-quality hook fired on docs/spec/ edits (matrix + one-word status flip): the edited file is the closeout artifact, binding spec text untouched except the metadata flip; spec-quality was gated at readiness (inline + 3-lane oracle, all ready) — recorded, not re-run.
+- **Terminal:** all acceptance criteria discharged in-slice. Close decision belongs to the orchestrator (constraint 6) — reported, not executed. Epoch 1 complete.
 
 ## Context exception log
 
