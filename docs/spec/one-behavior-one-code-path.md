@@ -1,7 +1,7 @@
 ---
 title: One Behavior, One Code Path
 issue: 34
-status: draft
+status: active
 ---
 
 # One Behavior, One Code Path
