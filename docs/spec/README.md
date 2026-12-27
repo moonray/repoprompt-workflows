@@ -19,6 +19,7 @@ Canonical behavioral contracts. Each spec describes *what* and *why*; plans (der
 | [Buy/Reuse-First Scan Gate](buy-reuse-first-scan-gate.md) | [#38](https://github.com/moonray/repoprompt-workflows/issues/38) | draft |
 | [Model Routing Re-Evaluation Run](model-routing-reeval.md) | [#36](https://github.com/moonray/repoprompt-workflows/issues/36) | active |
 | [One Behavior, One Code Path](one-behavior-one-code-path.md) | [#34](https://github.com/moonray/repoprompt-workflows/issues/34) | active |
+| [Continuation Is Not a Decision Request](continuation-not-a-decision.md) | [#33](https://github.com/moonray/repoprompt-workflows/issues/33) | draft |
 | [Spec Generation Workflow](spec.md) | none | implemented |
 | [Test Generation Workflow](test.md) | none | implemented |
 | [Loop Workflow](loop.md) | none | implemented |
