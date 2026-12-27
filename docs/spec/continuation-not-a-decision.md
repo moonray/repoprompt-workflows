@@ -1,7 +1,7 @@
 ---
 title: Continuation Is Not a Decision Request
 issue: 33
-status: draft
+status: active
 ---
 
 # Continuation Is Not a Decision Request

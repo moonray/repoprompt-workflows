@@ -136,4 +136,45 @@ F-area confirmations (key readings quoted from the lane's report):
 
 Finding statuses: **F1–F4 fixed and validated by fresh review**; targeted validation = the round-2 T2 probe suite (94 words, one line, LF, no bold, altitude-clean) — green. Red evidence for the behavioral change: at base the file is 145 lines with 8 corollaries and no continuation lead (T1 probes; search q5 had no `global.md` hit).
 
-(Landing and closeout sections follow as tasks complete.)
+## Decision — landing (T3 steps 2–5, 2026-12-27)
+
+**Red → green:** at base the rule carried no continuation lead (T1: 145 lines, 8 corollaries, search q5 had no `global.md` hit); after append, the lead query matches exactly once at line 147.
+
+**Append + structural suite (all expected, all observed):**
+
+- `printf '\n%s\n' "$(cat $EVDIR/candidate.line)" >> .agents/rules/global.md` — blank line 146 + reviewed line 147.
+- `cmp` line 147 vs the reviewed candidate → MATCH (comparator inputs materialized to invocation-specific files per the plan's exit-status discipline).
+- `git diff --numstat` → `2 0`; `git diff --check` → clean; `wc -l` → **147**.
+- `sed -n '145,147p'` → closing paragraph, blank, corollary.
+- `git cat-file -e 73aabae:.agents/rules/global.md` → exit 0; `cmp` of materialized `head -n 145` vs `git show 73aabae:…` → **byte-identical 145-line prefix**.
+- Final byte LF (`od -An -tu1` → 10); line 146 = 1 byte (blank); `rg -n '^Corollary — continuation is not a decision request: '` → exactly one match, line 147; `rg -c '^Corollary — '` → **9**.
+
+**Changed-tree search reconciliation (S-010):** queries 1–9 re-run on the changed tree plus query 10 (the landed lead); per-query `path:line` set-difference against the T1 captures: every new pair is `global.md:147` (canonical) or `backlog-33-loop.md` / `continuation-not-a-decision-loop.md` / the plan (all #33 self-reference, T1-classified); **zero gone pairs**; no new normative copy — **no I1b needed**. Homes shasums unchanged (`34a00dd9…` ×3); `origin/main` still `73aabae…` (no new quoters possible on the integration tip).
+
+**Scope review:** status showed exactly `M .agents/rules/global.md`, `?? docs/progress/backlog-33-loop.md`, `?? docs/progress/continuation-not-a-decision-loop.md` (the disclosed Loop coordination record, riding I2 on the #34 C0 precedent); `git diff --exit-code -- scripts/install.sh` → clean.
+
+**I1 committed:** `42efd2268b753eb1cd2b63257522e1a0cb9b1467` — `rules: continuation-not-a-decision corollary on Decision Requests (#33)`. Staged set: `M .agents/rules/global.md` (staged diff = exactly the blank line + the reviewed paragraph), `A docs/progress/backlog-33-loop.md` (139 lines); staged `--check` clean; post-commit tree carries only the disclosed coordination record; `git diff --numstat 73aabae HEAD -- .agents/rules/global.md` = `2 0`. Spec status still `draft`.
+
+## Decision — generated homes (T4, 2026-12-27)
+
+**Authorization:** revision 1 grants no machine-home sanction ("machine-local runtime homes are NOT yours to touch — generated homes = pending by default, #34 precedent; live canonical install.sh run only under express sanction, which you do not have") → **D7 default path: recorded-pending**, #34 precedent wording. No dry-run, no installer invocation, no hand edits.
+
+Verified at this revision: `git diff --exit-code HEAD -- .agents/rules/global.md scripts/install.sh` → clean; `git log -1` → I1 `42efd22`; generator mechanism `scripts/install.sh:439,456`, targets `:603` (Codex, 32768-byte advisory cap), `:606` (opencode), `:609` (pi, honoring `PI_CODING_AGENT_DIR` — unset → `~/.pi/agent/AGENTS.md`); landed `global.md` blob `57c3d732951f616e8e140779f575196515971cb0`; `global.md` = **29,983 bytes**.
+
+| Home | Disposition | Closeout state |
+|---|---|---|
+| `~/.codex/AGENTS.md` | `inherits-by-regeneration` | `pending — rules-only repository change; machine-local installer invocation outside this run's authorized git scope; next authorized canonical run regenerates it; read-back then required` |
+| `~/.config/opencode/AGENTS.md` | `inherits-by-regeneration` | `pending — same reason and remaining action` |
+| `~/.pi/agent/AGENTS.md` (`PI_CODING_AGENT_DIR` unset) | `inherits-by-regeneration` | `pending — same reason and remaining action` |
+
+**Landing evidence (S-011):** the I1 staged set contained no generated home (`M .agents/rules/global.md` + `A docs/progress/backlog-33-loop.md` only); homes shasums unchanged across the run (`34a00dd9…` ×3 at T1 and pre-I1). **Codex cap bound (pending-path accounting per D7 step 5):** the paragraph sits at the end of `global.md` — the first concatenated source — so its end offset ≈ 29,983 bytes, under the 32,768-byte advisory budget: the corollary itself carries no cap-truncation risk. (An advisory on the generated file's total — public core plus overlay — may still fire; a pre-existing overlay-tail condition unchanged by this landing.) No unobserved regeneration is claimed as done.
+
+## Closeout (T5, 2026-12-27)
+
+- **Final reconciliation (snapshot: post-I1 `42efd22`, pre-matrix worktree):** queries 1–10 re-run; deltas vs the changed-tree captures: 3 new pairs, all `backlog-33-loop.md` self-hits (§landing / §generated-homes quoting the commit message and lead); zero gone; zero exceptions. The matrix and this Closeout add further anticipated self-hits, identified class-wise per D5 — not re-run merely because recording creates self-matches.
+- **User testing:** N/A (recorded, not skipped) — rules-text change; no frontend, UI, or executable user workflow; brief `user_testing: tool none`.
+- **Conformance matrix:** `docs/spec/continuation-not-a-decision.conformance.md` — Status: Conformed, `unreconciled: []`; cites the landed `global.md` blob `57c3d732951f616e8e140779f575196515971cb0` and the quoted paragraph.
+- **Activation:** spec frontmatter `status: draft → active` + `docs/spec/README.md:22` index cell, atomically with the matrix in I2; full diff inspected — exactly one substitution per file (`numstat 1 1` each; spec blob `d6658c1…` → `d371be2…`, the status-only delta the matrix notes). Spec-quality PostToolUse hook disposition: the spec-quality gates for this spec ran at readiness — inline deterministic gate + 3-lane oracle `spec_quality_verdict: ready` for this exact tuple; the only spec-file delta is the D9-authorized status line; the operational-docs check for the rules addition is the propagation inventory (10 queries over hidden dirs, every quoter dispositioned) — no doc describes displaced old behavior because the corollary adds a rule without replacing one.
+- **Coordination-record disclosure (D8):** the governing Loop workflow keeps `docs/progress/continuation-not-a-decision-loop.md` (readiness, oracle calls + budget, finding signatures F1–F4, task ledger); evidence tables live only in this file; it commits separately as an operational artifact on #34's C0 precedent.
+- **Final changed-path inventory (I1 + I2):** `.agents/rules/global.md` (+2 lines), `docs/progress/backlog-33-loop.md` (new), `docs/spec/continuation-not-a-decision.conformance.md` (new), `docs/spec/continuation-not-a-decision.md` (status line), `docs/spec/README.md` (index cell); plus the separately-committed coordination record. No other tracked path in `73aabae..HEAD`; homes shasums unchanged; no push, no issue mutation, no PR.
+- **Delivery limitation:** the three generated homes remain `pending` regeneration (S-011's permitted branch) — the next authorized canonical `bash scripts/install.sh --org-repo="$HOME/Sites/keryxsolutions"` run regenerates them; per-home public-core read-back then required.
