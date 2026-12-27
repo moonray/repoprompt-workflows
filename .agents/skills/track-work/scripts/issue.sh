@@ -27,6 +27,7 @@ git_err=""
 ledger_phase=""
 keep_snapshots=0
 ledger_tmp=""
+commit_head=""
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -65,7 +66,9 @@ validate_labels() {
 ensure_dir() {
   current="$repo_root"
   old_ifs=$IFS; IFS=/
+  set -f                                # components are literal, not glob patterns
   set -- ${DIR#"$repo_root"/}
+  set +f
   IFS=$old_ifs
   for part in "$@"; do
     [ -n "$part" ] || continue
@@ -101,12 +104,24 @@ check_id() {
 
 write_index() {
   # Loop vars are wid/wf: the engine's own $id/$f stay intact for the caller's
-  # commit subject and result line (#40 review: clobbering them mislabeled
-  # mutations whenever a higher-numbered item existed).
+  # commit subject and result line. Rows are built in ONE pass from captured,
+  # validated fields - an unreadable or incomplete item refuses the sync
+  # loudly instead of committing a malformed index row (#40 review: such a
+  # row is content-clean, so no later ledger_clean would ever flag it).
+  rows=""
   for wf in "$DIR"/ISSUE-*.md; do
     [ -f "$wf" ] && [ ! -L "$wf" ] || continue
-    wid=$(getf id "$wf")
+    wid=$(getf id "$wf"); wst=$(getf status "$wf"); wty=$(getf type "$wf")
+    wpr=$(getf priority "$wf"); wti=$(getf title "$wf")
     check_id "$wid" || { printf '%s\n' "invalid issue ID in ledger file: $wf" >&2; return 1; }
+    if [ -z "$wst" ] || [ -z "$wty" ] || [ -z "$wpr" ] || [ -z "$wti" ]; then
+      printf '%s\n' "unreadable or incomplete ledger item: $wf" >&2; return 1
+    fi
+    # NB: $(...) strips the row's trailing newline, so the assignment
+    # closes on the next line with a literal quoted newline - one row per line.
+    rows="$rows$(printf '| [%s](%s) | %s | %s | %s | %s |\n' \
+      "$wid" "$(basename "$wf")" "$wst" "$wty" "$wpr" "$(md_escape "$wti")")
+"
   done
   tmp=$(mktemp "$DIR/.README.XXXXXX") || { printf '%s\n' "could not create index temp file" >&2; return 1; }
   ledger_tmp="$tmp"
@@ -115,12 +130,7 @@ write_index() {
     printf '%s\n\n' "Shared team backlog - committed. Managed by the \`track-work\` skill (\`issue.sh\`)."
     printf '%s\n' "| ID | Status | Type | Priority | Title |"
     printf '%s\n' "|----|--------|------|----------|-------|"
-    for wf in "$DIR"/ISSUE-*.md; do
-      [ -f "$wf" ] && [ ! -L "$wf" ] || continue
-      wid=$(getf id "$wf")
-      printf '| [%s](%s) | %s | %s | %s | %s |\n' \
-        "$wid" "$(basename "$wf")" "$(getf status "$wf")" "$(getf type "$wf")" "$(getf priority "$wf")" "$(md_escape "$(getf title "$wf")")"
-    done
+    printf '%s' "$rows"
   } > "$tmp" || { rm -f "$tmp"; ledger_tmp=""; printf '%s\n' "could not write index" >&2; return 1; }
   mv "$tmp" "$DIR/README.md" || { rm -f "$tmp"; ledger_tmp=""; printf '%s\n' "could not replace index" >&2; return 1; }
   ledger_tmp=""
@@ -133,18 +143,30 @@ _pair_rel() {
 
 cleanup() {
   # EXIT-time reconciliation (#40): mid-mutation exits roll the pair back;
-  # once the commit is in flight, git's actual state decides - a commit git
-  # completed is never rolled back, an unfinished one is. Best-effort here:
-  # this runs from a trap and must not exit before the lock is released.
+  # once the commit is in flight, whether HEAD advanced decides - a commit
+  # git completed is never rolled back (hook residue stays visible instead of
+  # being restored over), an unfinished one is. Best-effort and non-exiting:
+  # this runs from a trap and must release the lock no matter what, and a
+  # failed restore keeps the snapshots and says so.
   if [ "$ledger_phase" = mutating ]; then
-    _restore_files || :
+    _restore_files || {
+      keep_snapshots=1
+      printf '%s\n' "ledger restore failed at exit: pre-mutation snapshots kept at $snap_item and $snap_index - inspect $DIR" >&2
+    }
     _unstage_pair || :
   elif [ "$ledger_phase" = committing ]; then
-    _pair_rel
-    post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$item_rel" "$index_rel" 2>/dev/null || echo dirty)
-    if [ -n "$post" ]; then
-      _restore_files || :
-      _unstage_pair || :
+    now_head=$(git -C "$repo_root" rev-parse -q --verify HEAD 2>/dev/null || :)
+    if [ "$now_head" = "$commit_head" ]; then
+      # the commit never landed - roll the pair back
+      _pair_rel
+      post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$item_rel" "$index_rel" 2>/dev/null || echo dirty)
+      if [ -n "$post" ]; then
+        _restore_files || {
+          keep_snapshots=1
+          printf '%s\n' "ledger restore failed at exit: pre-mutation snapshots kept at $snap_item and $snap_index - inspect $DIR" >&2
+        }
+        _unstage_pair || :
+      fi
     fi
   fi
   [ -n "$LOCK" ] && rmdir "$LOCK" 2>/dev/null || :
@@ -268,18 +290,20 @@ ledger_commit() {
     return 0
   fi
   # The commit itself is the atomicity point: signals deferred here land
-  # after git returns, and cleanup reconciles against git's actual result
-  # instead of blindly restoring over a commit git completed.
+  # after git returns, and cleanup reconciles against whether HEAD advanced
+  # instead of restoring over a commit git completed.
   ledger_phase=committing
+  commit_head=$(git -C "$repo_root" rev-parse -q --verify HEAD 2>/dev/null || :)
   if ! git --literal-pathspecs -C "$repo_root" commit -q -m "$1" -- "$item_rel" "$index_rel" 2>"$git_err"; then
     detail=$(tail -n 1 "$git_err" 2>/dev/null)
     [ -n "$detail" ] || detail="git commit exited nonzero without a message"
     ledger_restore
     fail "ledger commit failed: $detail"
   fi
-  # Engine success means a clean ledger: a post-commit hook that dirtied the
-  # pair is reported loudly, never silently left behind (#40).
-  post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$item_rel" "$index_rel" 2>/dev/null || echo dirty)
+  # Engine success means a clean ledger - the whole ledger, same scope as
+  # the pre-mutation check: a post-commit hook that dirtied anything under
+  # the issues dir is reported loudly, never silently left behind (#40).
+  post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$DIR_REL" 2>/dev/null || echo dirty)
   ledger_phase=""
   [ -z "$post" ] || fail "ledger not clean after commit: $(printf '%s' "$post" | tr '\n' ' ')"
 }
@@ -396,8 +420,10 @@ set_field() {
   f=$(issue_path "$1"); key=$2; value=$3
   [ -f "$f" ] || fail "not found: $f"
   tmp=$(mktemp "$DIR/.$1.XXXXXX") || fail "could not create issue temp file"
-  awk -v k="$key" -v v="$value" 'BEGIN{done=0} /^---$/{c++} c==1 && $0 ~ "^"k":" && !done {print k": "v; done=1; next} {print} END{if(!done) exit 42}' "$f" > "$tmp" || { rm -f "$tmp"; fail "missing frontmatter field '$key' in $1"; }
+  ledger_tmp="$tmp"
+  awk -v k="$key" -v v="$value" 'BEGIN{done=0} /^---$/{c++} c==1 && $0 ~ "^"k":" && !done {print k": "v; done=1; next} {print} END{if(!done) exit 42}' "$f" > "$tmp" || { rm -f "$tmp"; ledger_tmp=""; fail "missing frontmatter field '$key' in $1"; }
   mv "$tmp" "$f"
+  ledger_tmp=""
 }
 
 cmd_status() {

@@ -87,12 +87,17 @@ sh "$ISSUE" status ISSUE-001 review >/dev/null    # lock was released: this succ
 
 # a signal landing mid-commit never leaves residue: a commit git completed is
 # authoritative; cleanup reconciles against git's actual state
-printf '#!/bin/sh\nsleep 5\nexit 0\n' > .git/hooks/pre-commit
+printf '#!/bin/sh\nprintf entered > "%s/hook-entered"\nsleep 5\nexit 0\n' "$TMP" > .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 sh "$ISSUE" status ISSUE-001 in-progress >/dev/null 2>&1 &
 spid=$!
-sleep 1
-kill -TERM "$spid" 2>/dev/null || :
+tries=0
+until [ -f "$TMP/hook-entered" ]; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 200 ] || { echo "pre-commit hook never entered" >&2; kill -TERM "$spid" 2>/dev/null || :; wait "$spid" 2>/dev/null || :; exit 1; }
+  sleep 0.05
+done
+kill -TERM "$spid"
 wait "$spid" 2>/dev/null || :
 [ -z "$(git status --porcelain -- .agents/issues)" ] || { echo "ledger dirty after mid-commit signal" >&2; exit 1; }
 grep -q '^status: in-progress' .agents/issues/ISSUE-001.md || { echo "committed flip lost to signal rollback" >&2; exit 1; }

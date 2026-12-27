@@ -422,11 +422,10 @@ def _issue_env(ident):
 
 
 def _map_issue_failure(message):
-    """issue.sh failures carry no codes — classify by their pinned messages."""
-    if "must be a repo-relative path" in message:
-        raise UsageError("TW_ISSUES_DIR rejected by the file engine: %s" % message)
-    if "refusing symlink" in message or "must not contain symlinks" in message:
-        raise TwError("conflict", message)
+    """issue.sh failures carry no codes — classify by their pinned messages.
+    The #40 ledger failures carry their own pinned prefixes and are checked
+    FIRST: a nested git diagnostic inside them (e.g. a hook printing
+    "refusing symlink") must not reclassify a commit failure."""
     if "ledger dirty" in message:
         # #40: a raw edit / pre-existing dirt is never swept into the engine's commit.
         raise TwError("conflict", message)
@@ -436,6 +435,10 @@ def _map_issue_failure(message):
         # has already restored the pre-mutation files (or the commit landed
         # and the residue is reported, never silently left).
         raise TwError("blocked", message)
+    if "must be a repo-relative path" in message:
+        raise UsageError("TW_ISSUES_DIR rejected by the file engine: %s" % message)
+    if "refusing symlink" in message or "must not contain symlinks" in message:
+        raise TwError("conflict", message)
     if "issues path component is not a directory" in message:
         raise TwError("not-found", "bad issues-dir scope: %s" % message)
     if "not found:" in message:
@@ -569,11 +572,12 @@ def _stage_body(content):
 
 
 def _item_envelope(ident, item_id, **extra):
+    issues_dir = _effective_issues_dir(ident)
     payload = {
         "backend": "file",
-        "issues_dir": ident["issues_dir"],
+        "issues_dir": issues_dir,
         "item": {"id": item_id,
-                 "path": os.path.join(ident["issues_dir"], item_id + ".md")},
+                 "path": os.path.join(issues_dir, item_id + ".md")},
     }
     payload.update(extra)
     return payload
@@ -703,7 +707,7 @@ def cmd_list_file(ctx, ident):
             continue
         items.append({"id": item_id, "title": title, "status": status,
                       "labels": labels, "repo": os.path.basename(ident["root"])})
-    return {"backend": "file", "issues_dir": ident["issues_dir"], "items": items}
+    return {"backend": "file", "issues_dir": _effective_issues_dir(ident), "items": items}
 
 
 def cmd_status_file(ctx, ident):
@@ -728,14 +732,19 @@ def cmd_status_file(ctx, ident):
 
 
 def _effective_issues_dir(ident):
-    """The ledger dir with engine precedence (#40): ambient TW_ISSUES_DIR wins
-    over config (mirroring issue.sh via _issue_env), then config, then the
-    default; normalized like the engine (leading ./ stripped, no trailing
-    slash) so evidence exclusion matches the paths git reports."""
-    d = os.environ.get("TW_ISSUES_DIR") or ident["issues_dir"] or ".agents/issues"
-    while d.startswith("./"):
-        d = d[2:]
-    return d.strip("/")
+    """The ledger dir exactly as the engine resolves it (#40): a NONEMPTY
+    ambient TW_ISSUES_DIR wins; an UNSET one means _issue_env injected the
+    config value; a present-but-EMPTY one falls to the engine's hard default
+    (sh's :- treats empty as unset). Canonicalized (no empty or "." path
+    components) so evidence exclusion matches the paths git reports."""
+    raw = os.environ.get("TW_ISSUES_DIR")
+    if raw:
+        d = raw
+    elif raw is None:
+        d = ident["issues_dir"] or ".agents/issues"
+    else:
+        d = ".agents/issues"
+    return "/".join(seg for seg in d.split("/") if seg not in ("", "."))
 
 
 def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
@@ -756,7 +765,10 @@ def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
     rc, out = _git(["log", *grep, "--format=%H%x1f%B%x1e"], cwd=root)
     if rc != 0:
         return None
-    ledger = (issues_dir or ".agents/issues").strip("/") + "/"
+    ledger = (issues_dir or ".agents/issues").strip("/")
+    # A repo-root ledger (degenerate ".") contains every path: excluding all
+    # of them makes close refuse without exempt labels - loud, never permissive.
+    ledger = "" if ledger == "." else ledger + "/"
     rx = re.compile(r"(?<![0-9])%s-0*%s(?![0-9])" % (re.escape(base), num))
     for record in out.split("\x1e"):
         if not record.strip():
@@ -767,8 +779,12 @@ def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
         # -z: NUL-delimited names, immune to git's path quoting;
         # --diff-merges=first-parent: a merge is judged by what it actually
         # brought in, so a ledger-only merge cannot pass as an empty anchor.
+        # --no-renames: a rename INTO the ledger must list the non-ledger
+        # source path too, or a genuinely mixed commit would read as
+        # ledger-only and lose its evidence value.
         lrc, names = _git(["show", "-z", "--name-only", "--format=",
-                           "--diff-merges=first-parent", sha.strip()], cwd=root)
+                           "--no-renames", "--diff-merges=first-parent",
+                           sha.strip()], cwd=root)
         if lrc != 0:
             continue
         changed = [n for n in names.split("\0") if n]
