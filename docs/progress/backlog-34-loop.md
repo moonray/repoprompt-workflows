@@ -72,3 +72,47 @@ Dated-decision record per repo convention. Privacy: this repo is public — coun
 | `${PI_CODING_AGENT_DIR:-~/.pi/agent}/AGENTS.md` | `inherits-by-regeneration` | `pending` — same reason and remaining action |
 
 Installer ownership verified at `737ade8`: `generate_runtime_rules` (`scripts/install.sh:456`) merges sources verbatim under `<!-- source: -->` banners (`:522`) with marker `repoprompt_managed: true` (`:479`); three generated targets at `:603` (codex), `:606` (opencode), `:609` (pi, honoring `PI_CODING_AGENT_DIR`). No hand edit to any generated home appears in this change-set (verified at T3 against the landed diff).
+
+### Decision — landing wording (2026-12-27, C1 = `55d34cb`)
+
+**Final landed line** (`.agents/rules/global.md:60`, immediately after Reuse-before-create at :59):
+
+```markdown
+- One behavior, one code path: route same-state-change entry points through one shared routine owning every required effect; entry-point-keyed choices that skip any, wherever made, silently fork the behavior; delete them, never update each.
+```
+
+**Whole-line word count:** 34 (`sed -n '60p' | wc -w` — at the sibling cap, like `Economy of context and tokens`; text-only count 33). **Em-dashes:** 0. Validated before insertion (symlink liveness: the file is live for linked consumers on save). D1 preferred candidate adopted unchanged.
+
+**Clause trace:** Obligation (S-002) = "route same-state-change entry points through one shared routine owning every required effect"; Defect + drift (S-003) = "entry-point-keyed choices that skip any … silently fork the behavior"; Location-agnostic (S-012) = "choices … wherever made"; Remedy (S-004) = "delete them, never update each"; Boundary (S-005) = "same-state-change"; Altitude (S-007/S-008) = entry points / routine / effects / choices only.
+
+**Semantic counterexample review** (reasoned from the landed words; keyword presence alone insufficient):
+
+| Scenario | Case | Quoted landed words | Reading | Result |
+|---|---|---|---|---|
+| S-002 | Entry points share code but the shared routine does not own every required effect | "through one shared routine owning every required effect" | Mere code sharing does not satisfy the rule — ownership of every required effect is the obligation | PASS |
+| S-003/S-006 | Shared routine; some call sites pass a choice that skips a required effect | "entry-point-keyed choices that skip any … silently fork the behavior" | Named as the divergence defect; "any" binds to "every required effect" from the obligation clause; drift conveyed by "silently fork" | PASS |
+| S-012 | Per-site choices deleted; entry-point identity passed in; the routine branches on it to skip the same effect | "choices … wherever made" | The relocated choice is still keyed to the invoking entry point — still barred | PASS |
+| S-004 | Divergence addressed by updating/reconciling each per-site choice | "delete them, never update each" | Deletion-only remedy; per-site updates rejected | PASS |
+| S-004 companion | Choices deleted but callers apply the required effects themselves | "one shared routine owning every required effect" | Caller-side application leaves the ownership obligation unmet — equally rejected; the one routine decides and applies | PASS |
+| S-005 | Preview/dry-run variant alongside the real operation; initial no-op reconciliation | "same-state-change entry points" | Distinct operations are not entry points to the same state change — not reached; their effect differences are operation semantics | PASS |
+| S-008 | CLI subcommand, API endpoint, scheduler event share one dismissal routine; two pass skip-cleanup | whole line | Obligation, defect, remedy apply verbatim — no term requires translation from a UI idiom | PASS |
+| S-007 | Incident-inventory scan (panel, close button, outside click, Escape, restore-on-load, consumer identifiers/product names/paths) | whole line | No consumer, product, path, or UI noun survives; sweep's only hit was the substring "ui" inside "routine" (heuristic false positive); the manual read is decisive | PASS |
+
+**Pre-commit post-edit search recheck** (run on the working tree before C1 — HEAD did not yet contain the bullet; run's own records class-excluded):
+
+- All ten T1 queries rerun: totals 18/7/5/18/5/5/15/6/5/5 hits; **zero hits beyond canonical + known classes + run's own records**.
+- Derived query `One behavior, one code path`: 9 hits; one beyond known classes — `docs/spec/README.md:21` (spec-index title row landed by the spec run itself) → **`excluded`** — run's own index row, descriptive title reference, carries no section text.
+- Derived query `entry-point-keyed choices`: 9 hits; zero beyond known classes.
+- Workflow recheck for the new wording (`rg -n -i 'One behavior, one code path|entry-point-keyed' .agents/workflows/`): **exit 1, no matches** — no propagation surface.
+
+### Decision — landing evidence reconciliation (2026-12-27)
+
+- **C1 `55d34cb` contents verified:** exactly `.agents/rules/global.md`, one insertion. The T1 planned update promotes to final: **`updated .agents/rules/global.md:60`** — the only normative copy, updated in the landing commit. No `propagated` rows (no existing workflow or other inline copy exists to refresh).
+- **Whole change-set vs `bff00d4`** at this point: `global.md`, the spec + its README row (spec run), the plan (planning run), `docs/progress/backlog-34-loop.md` (C2a), `docs/progress/one-behavior-one-code-path-loop.md` (C0, Loop operational artifact) — **no generated home, no installer file, no managed file** anywhere: landing is home-free.
+- **Structural evidence (all at C1):** numstat `1 0`; neighbors :59/:60/:61 = Reuse / new bullet / Net; whole-line count 34; em-dash count 0; label occurs once; deleting line 60 restores `bff00d4` bytes exactly (cmp rc=0, 29030 = 29030 bytes, checked temp files).
+
+### Decision — generated homes, finalized (2026-12-27)
+
+Landing half of S-011 satisfied by the verified home-free diff above. Closeout half: all three homes **`pending`** as recorded in the D5 table — rules-only repository change; machine-local installer invocation outside this run's authorized git scope; remaining action = the next authorized canonical install (`bash scripts/install.sh --org-repo="<org-repo path>"`) plus per-home read-back (`grep -cFx -- "$BULLET"` = 1 inside the `global.md` source-banner block). No unobserved regeneration is claimed as done.
+
+**Symlink observation (source visibility, not regeneration):** `~/.claude/rules/global.md` and `~/.agents/rules/global.md` each resolve (individually read-linked) to `/Users/bala/Sites/repoprompt-workflows/.agents/rules/global.md` — the landed bullet is live for these linked consumers from C1. These are links to the canonical source, not generated homes; they are excluded from hand-editing concerns by construction.
