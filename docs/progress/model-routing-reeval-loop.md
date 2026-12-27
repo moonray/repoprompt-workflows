@@ -51,7 +51,7 @@ Repo constraints (AGENTS.md, applicable): content repo — no build/test suite; 
 |---|---|---|---|---|---|
 | T1 identity/isolation/inventory baseline | plan §T1 | docs/progress/model-routing-reeval-loop.md | orchestrator | done — commit e3f45d0fdebd55b5a3ddb9e434112d6b54553402 | §T1: identity match, isolation resolved, seams dispositioned, readiness implementable |
 | T2 live observation + fresh cited evidence | plan §T2 | progress doc (+ invocation-local scratch) | orchestrator + explore children | done — evidence frozen below (§T2); no table edit | 3 probes (1 infra-death + recovery), 7 own fetches + 2 spot-verifications, live settings/backend/catalog reads |
-| T3 verdicts, dispatch verification, record publication | plan §T3 | .agents/skills/model-routing/references/evaluation-log.md (new), progress doc | orchestrator (attempts ride real consultations) | pending | — |
+| T3 verdicts, dispatch verification, record publication | plan §T3 | .agents/skills/model-routing/references/evaluation-log.md (new), progress doc | orchestrator (attempts ride real consultations) | done — record committed (SHA below) | §T3 + the committed record (S-001–S-010) |
 | T4 atomic skill + standing spec + matrix | plan §T4 | SKILL.md, docs/spec/model-routing.md, docs/spec/model-routing.conformance.md, progress doc | orchestrator | pending T3 | — |
 | T5 coordinated validation + review + report | plan §T5 | progress doc | orchestrator + oracle (Review & Refine consult, degraded route allowed) | pending T4 | — |
 | T6 issue conformance matrix + conditional promotion | plan §T6 | docs/spec/model-routing-reeval.conformance.md (new), spec frontmatter, docs/spec/README.md row, progress doc | orchestrator | pending T5 | — |
@@ -103,8 +103,11 @@ Quota observation (evidence): the brief said the claude/opus lane was quota-limi
 | `gpt-6.2-sol-high` (provider codex; raw form to confirm from settings read) | high | 2026-12-27 | readiness consult lane 1 (group D5171BDA) | resolved | C&D pick id; positive completion evidence |
 | `opus` @ medium (provider claudeCode; interim alias for the R&R preferred id) | medium | 2026-12-27 | readiness consult lane 2 | resolved | alias resolved; underlying stable id NOT established by this receipt (rolling alias) |
 | `gpt-6.3-astra-medium` (provider codex) | medium | 2026-12-27 | readiness consult lane 3 | resolved | Escalation alternative Astra @ medium — one retained-range variant |
+| `claude_code__claude-opus-5-6:medium` (Review pick, stable id) | medium | 2026-12-27 | dedicated dispatch attempt (model override) | **confirmed rejection** | `invalidParams: "Model preset 'claude_code__claude-opus-5-6:medium' was not found"` — catalog lag persists; swap-forward condition UNMET |
+| `codex_custom_gpt-6.3-astra-low` | low | 2026-12-27 | evaluation consult lane 1 (group A5905F6F) | resolved | Astra @ low — the other retained-range variant |
+| `claude_code__claude-fable-5-2:high` | high | 2026-12-27 | evaluation consult lane 1 (group 7C9023D5) | **verification unavailable** | id form resolved, lane dispatched, provider refused: "Fable 5.2 requires usage credits" — quota/credits-class on an issued attempt; healthy lanes preserved; no retry (deterministic account state); no proposed wiring carries this id |
 
-Pending attempts (T3, re-derived from final verdicts + observed roster): `claude_code__claude-opus-5-6:medium` (stable id; catalog rejection expected — options list still lacked it at planning time), Astra @ low, Fable 5.2 @ high, any proposed-roster member not exercised above.
+All preferred selections named by the final verdicts carry issued attempts with recorded outcomes (nothing went `not attempted`); the unverified variant (Fable @ high) is named in the record per the retained-range rule.
 
 ## T2 — live observations and fresh cited evidence (2026-12-27)
 
@@ -143,6 +146,18 @@ Pending attempts (T3, re-derived from final verdicts + observed roster): `claude
 
 **Canonical artifacts untouched:** `git diff --exit-code c5bc2cd -- SKILL.md docs/spec/model-routing.md docs/spec/model-routing.conformance.md` → clean; `git diff --check` → clean.
 
+## T3 — verdicts, dispatch verification, record publication (2026-12-27)
+
+**Verdicts (final, per D4; all three conclusive → global as-of advances to 2026-12-27):**
+- Context & Discovery: **retain** GPT-6.2 Sol (high) — cache-first decisive: Sol cached-input $0.10 (S5); Sonnet 5.6 ties $0.10 (S2) but the constrained pair (cross-family review) resolves to the incumbents — no justified non-Claude reviewer exists to swap in; GLM 5.4 cached $0.26 (2.6×) loses outright. The table's stale "GLM 5.4 API not yet live" note is superseded by this run's observation (API live, S7).
+- Review & Refine: **retain** Claude Opus 5.6 (medium) — independent real-PR review recall: Opus leads at every effort (S10); long-doc reasoning 42.0 vs 39.2 (S9); AA 65 vs 59 (S8); critical-bug recall at medium effectively tied (80.7 vs 81.4, recorded honestly). Sonnet counter-signals (half price, $0.10 cache, Fast, ~36% faster, CodeRabbit's cost-efficiency verdict) outweighed for a bounded quality-first consultation lane whose cost is unchanged either way; Sonnet re-deferred WITH numbers, superseding the 2026-12-21 anecdotal deferral.
+- Escalation: **retain** GPT-6.3 Astra (low–medium), or Claude Fable 5.2 (high) — both alternatives justified on contested cross-harness raw-capability evidence; fresh-research challenger Opus 5.6 (highest measured TB/FC/AA at half the incumbents' price, S8) evaluated and NOT displacing (already occupies the R&R seat; Fable positioned above Opus for the hardest work per S1's standing guidance; provider harnesses not directly comparable).
+- **Adverse latency dispositions (S-003, all explicit):** GLM operator-reported regression — outweighed for every seat it could challenge (GLM loses on cache price / capability class regardless), partially corroborated by published TTFT + provider-admitted marathon loops, with conflicting output-throughput readings recorded (S18 vs S19); Fable cost-per-task doubling at Max — not decision-changing at the row's high effort; Sonnet's speed advantage — outweighed (in the R&R rationale); Sol latency — unverified (no signal gathered; no adverse signal observed), non-decisive for a cost-structure-driven role.
+
+**Dispatch verification (D5):** receipts 1–6 recorded in the dispatch ledger above and in the committed record — resolved: sol-high, opus-alias@medium (×3, lanes self-reporting opus-5-6), astra-medium (×3), astra-low; confirmed rejection: claude_code__claude-opus-5-6:medium; verification unavailable: claude_code__claude-fable-5-2:high (usage-credits account state, surfaced, never treated as rejection/resolution). Governed settings + backend listing re-read before publication: unchanged (no intervening changes).
+
+**Record published:** `.agents/skills/model-routing/references/evaluation-log.md` — `## Evaluation 2026-12-27` (anchor `#evaluation-2026-12-27`), the log's first section, complete D3 structure (run identity / candidate inventory / sources / role comparisons / role verdicts / dispatch verification / backend defaults / RPCE dispositions / publication outcome). Validation observed: heading matches exactly once; anchor resolves; both governed keys named; every citation resolves section-local (S1–S23, R1–R4); SKILL.md still byte-identical to c5bc2cd. Backend dispositions: all four labels kept (GLM 5.3 family; generation status + correction prerequisites recorded). Settings dispositions: both keys kept (observed == desired executable value; alias interim + swap-forward condition recorded). **This commit is the publication boundary.**
+
 ## Review and escape ledger
 
 (empty)
@@ -152,7 +167,8 @@ Pending attempts (T3, re-derived from final verdicts + observed roster): `claude
 - 2026-12-27 (init): `git -C /Users/bala/Sites/repoprompt-workflows status --porcelain=v1 -b` → clean on `backlog/36-model-routing-reeval`; HEAD c5bc2cd; merge-base HEAD↔main = f7cb678; spec/plan blobs verified at c5bc2cd and equal to worktree files (hash-object → 5eb31fc / 6055afc). Progress doc created (owned path).
 - 2026-12-27 (T1): plan §T1 command set run from repo root — identity match (blobs/lineage as recorded in §T1), isolation resolved (both symlinks → editing checkout; arrangement derivation recorded), seam inventory dispositioned (canonical owner + role-only consumers + fixtures + dated evidence; no operational duplicates), ten standing headings, S-010–S-019 free, README row `draft`, references/ absent.
 - 2026-12-27 (T2): live reads recorded in §T2 (planning model, unmasked roster via oracle_utils, catalog/options layers, backend role labels); 7 orchestrator fetches + 3 delegated probes (2 spot-verified); canonical-untouched check clean; no table/log edit made.
-- Last safe checkpoint: T2 ledger commit (SHA below after commit).
+- 2026-12-27 (T3): 3 dispatch attempts issued (opus-5-6:medium → confirmed rejection; astra-low → resolved; fable-5-2:high → verification unavailable, credits-class); evaluation record published + validated (heading unique, anchors/citations resolve, skill untouched); settings/backend re-reads unchanged. Evidence commit = T3 commit (SHA + log blob below).
+- Last safe checkpoint: T3 evidence commit (record + ledger together).
 - Resume instruction (if re-entered mid-epoch): read Metadata + Task ledger + this log; re-verify branch/HEAD/dirtiness against the snapshot above; continue at the first non-green task.
 
 ## Context exception log
