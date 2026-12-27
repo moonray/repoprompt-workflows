@@ -6,7 +6,7 @@
 
 - **Lineage:** rpw-36 (moonray/repoprompt-workflows#36 — model-routing role→model table re-evaluation, claude-sonnet-5-6 trigger)
 - **Epoch:** 1 · predecessor_handoff: none · preparation maintenance_outcome: committed_complete
-- **Lifecycle state:** running · pipeline phase: T5 complete (review + remediation) → T6
+- **Lifecycle state:** completed · pipeline phase: T6 complete — merge_ready (closeout package committed)
 - **Invocation mode:** orchestrated (Loop stops at `merge_ready`; publication/landing/status_close/replacement/cleanup = Backlog)
 - **Worktree:** unbound (route note) — repoprompt-workflows root checkout, branch `backlog/36-model-routing-reeval`; no worktree created/switched
 - **base_sha:** f7cb6782a2c3e70717b0292ecb8768c9ae0edb62 (merge-base HEAD↔main, verified)
@@ -54,7 +54,7 @@ Repo constraints (AGENTS.md, applicable): content repo — no build/test suite; 
 | T3 verdicts, dispatch verification, record publication | plan §T3 | .agents/skills/model-routing/references/evaluation-log.md (new), progress doc | orchestrator (attempts ride real consultations) | done — record committed (SHA below) | §T3 + the committed record (S-001–S-010) |
 | T4 atomic skill + standing spec + matrix | plan §T4 | SKILL.md, docs/spec/model-routing.md, docs/spec/model-routing.conformance.md, progress doc | orchestrator | done — commit 9072a510f5dc4502e4ed92a5291e1f059b69be24 | §T4: verdicts applied, S-010–S-019 appended (headings intact), matrix delta audit, W1–W12 recorded before the matrix cited them |
 | T5 coordinated validation + review + report | plan §T5 | progress doc | orchestrator + oracle (Review & Refine consult, degraded route allowed) | done — review verdict CHANGES REQUESTED → remediated in-run; remediation commit below | §T5: findings table + dispositions; boundary re-verified |
-| T6 issue conformance matrix + conditional promotion | plan §T6 | docs/spec/model-routing-reeval.conformance.md (new), spec frontmatter, docs/spec/README.md row, progress doc | orchestrator | pending T5 | — |
+| T6 issue conformance matrix + conditional promotion | plan §T6 | docs/spec/model-routing-reeval.conformance.md (new), spec frontmatter, docs/spec/README.md row, progress doc | orchestrator | done — closeout commit (final SHA in the run report) | §T6 below; unreconciled: [] |
 
 ## T1 — identity, isolation, seam inventory (2026-12-27)
 
@@ -219,6 +219,16 @@ Method: each unexercised branch was traced through the staged procedure text and
 
 **Review-closure note (honest accounting):** a full fresh 3-lane re-review would exceed the lineage oracle ceiling (2 verdicts orchestrated — readiness + final review, both consumed); per the same-consultation cycle, a follow-up on the review chat verifies the remediated files against the lanes' own findings, recorded below. Findings are closed on that verification plus the re-run deterministic validations — recorded as such, never as model opinion alone.
 
+## T6 — issue conformance matrix and conditional promotion (2026-12-27)
+
+- **Identity re-verified before any status edit:** spec blob 5eb31fc56a1fcb9e2b75433a16a0cf619896030c (== contract tuple), plan blob 6055afc0902d78fe76d55446ced6acadd4396ac3, record base section byte-identical to the T3 commit (current log blob 860f5a0c… = T3 blob da9ca52… + the committed -2/-3 appends), machinery untouched, changed paths since base = exactly the five intended files.
+- **Issue matrix produced:** `docs/spec/model-routing-reeval.conformance.md` — contract identity (blobs, implementation base, task commits T1–T5), Goals 1–5, five constraints, eleven scenario rows (S-001…S-011, IDs in the first column), every Proposed Surface element, non-goal boundaries, explicit `audited` set and `unreconciled: []`. The verification-unavailable outcome is recorded as S-007 procedural satisfaction (never claimed as resolution); the two conditional branches (S-004/S-006) carry mechanism evidence + controlled walkthroughs, clearly labeled.
+- **S-011 verified against the T4 commit's file set:** the atomic landing (SKILL.md + standing spec + matrix in one commit), ten fresh sequential IDs, existing headings verbatim-intact — plus the T5 supersession refinements.
+- **Promotion:** gated on the empty unreconciled set — spec frontmatter `draft → active` and the README index row updated in this change-set; the new spec blob differs from the contract blob by the status line only (validated in the closeout checks).
+- **Documentation-drift audit:** satisfied via the seam inventory re-run at T5 (the only operational carrier of the canonical block is SKILL.md; the hook's table-boundary heading, the workflows' role-only call sites, and the skills-index row are untouched) plus this matrix; no further doc edits proposed.
+- **User-testing:** n/a — a documentation/table change with no user-facing UI (brief-assigned; recorded, not skipped).
+- **Handoff (Backlog-owned from here):** branch evidence = commits e3f45d0..HEAD on `backlog/36-model-routing-reeval` (T1 e3f45d0 · T2 f062550 · T3 1079a91 · T4 9072a51 · T5 2e49f5b · T6 = the closeout commit; final SHA in the run report — a commit cannot contain its own SHA). Never pushed; no PR; no issue-state changes — publication, landing, and status/close are Backlog's. **Close-keyword honesty for the PR decision:** every issue acceptance criterion (run the re-evaluation per the refresh discipline; update the canonical table + the RPCE `models.*` recommendations it governs; record the evidence at the skill's pinned home) is discharged by the branch artifacts, and both settings dispositions are keeps — nothing needs applying. Three forward-looking follow-throughs are recorded, none an acceptance item: (a) the swap-forward retry once the options list serves `claude_code__claude-opus-5-6:medium`; (b) Fable usage credits if Fable dispatch is wanted; (c) the glm-5.4 bridge-servability prerequisite before any backend-default correction. Backlog owns the close/no-close call with this accounting.
+
 ## Review and escape ledger
 
 (empty)
@@ -231,7 +241,8 @@ Method: each unexercised branch was traced through the staged procedure text and
 - 2026-12-27 (T3): 3 dispatch attempts issued (opus-5-6:medium → confirmed rejection; astra-low → resolved; fable-5-2:high → verification unavailable, credits-class); evaluation record published + validated (heading unique, anchors/citations resolve, skill untouched); settings/backend re-reads unchanged. Evidence commit = T3 commit (SHA + log blob below).
 - 2026-12-27 (SHAs/blobs): T1 e3f45d0fdebd55b5a3ddb9e434112d6b54553402 · T2 f0625508bff808817c04ba0b711516ff0ab78580 · T3 1079a9108249c1bf6f5f018c2186d8fe77bc03f8 (evaluation-log blob da9ca528d928e0dd4dd1af5caa21bf2acf4807c9) · T4 9072a510f5dc4502e4ed92a5291e1f059b69be24.
 - 2026-12-27 (T5): independent review attempt 1 failed delivery (void); attempt 2 → CHANGES REQUESTED (0 P0); all findings remediated in-run (§T5 table); superseding record section 2026-12-27-2 appended; boundary re-verified post-remediation.
-- Last safe checkpoint: T5 remediation commit (SHA recorded at the next ledger update).
+- Last safe checkpoint: T6 closeout commit (final SHA in the run report; a commit cannot contain its own SHA).
+- 2026-12-27 (T6): identity re-verified pre-promotion; issue matrix created (11 scenario rows, audited set complete, unreconciled: []); spec + README promoted draft → active (status-line-only diff validated); documentation-drift audit satisfied (seam inventory + matrix); user-testing n/a recorded; handoff note written for Backlog.
 - Resume instruction (if re-entered mid-epoch): read Metadata + Task ledger + this log; re-verify branch/HEAD/dirtiness against the snapshot above; continue at the first non-green task.
 
 ## Context exception log
