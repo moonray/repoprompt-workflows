@@ -140,8 +140,11 @@ write_index() {
 }
 
 _pair_rel() {
-  item_rel="${snap_item_path#"$repo_root"/}"
-  index_rel="$DIR_REL/README.md"
+  # Canonical single-slash repo-relative paths: a configured trailing slash or
+  # doubled separator must never make a valid commit read as unexpected
+  # (#40 review: git reports canonical paths; compare like with like).
+  item_rel=$(printf '%s' "${snap_item_path#"$repo_root"/}" | sed 's|//*|/|g')
+  index_rel=$(printf '%s' "$DIR_REL/README.md" | sed 's|//*|/|g')
 }
 
 cleanup() {
@@ -327,10 +330,14 @@ ledger_commit() {
     fail "ledger commit failed: $detail"
   fi
   # Confinement: the landed commit must carry exactly the item and its
-  # index. A pre-commit hook CAN stage extra paths into a pathspec commit
-  # (verified empirically) - git's mechanics, not ours - so a widened commit
-  # is reported loudly instead of certified as success.
-  cnames=$(git --literal-pathspecs -C "$repo_root" show --no-renames --name-only --format= HEAD)
+  # index - no extras, no missing member. A pre-commit hook CAN stage extra
+  # paths into a pathspec commit (verified empirically) - git's mechanics,
+  # not ours - so a widened or partial commit is reported loudly instead of
+  # certified as success. core.quotePath=false keeps non-ASCII ledger
+  # paths unquoted so names compare like with like (NUL output cannot be
+  # used here: POSIX command substitution drops NUL bytes).
+  cnames=$(git -c core.quotePath=false --literal-pathspecs -C "$repo_root" show --no-renames --name-only --format= HEAD)
+  n_cnames=$(printf '%s\n' "$cnames" | grep -c .)
   bad=$(printf '%s\n' "$cnames" | grep -v -x -F -e "$item_rel" -e "$index_rel" || true)
   # Engine success means a clean ledger - the whole ledger, same scope as the
   # pre-mutation check, minus the engine's own snapshot/error temps.
@@ -338,6 +345,7 @@ ledger_commit() {
   post=$(printf '%s\n' "$post" | grep -v 'tw-snap\.\|tw-git\.' || true)
   ledger_phase=""
   [ -z "$bad" ] || fail "ledger commit includes unexpected paths (hook?): $(printf '%s' "$bad" | tr '\n' ' ')"
+  [ "$n_cnames" -eq 2 ] || fail "ledger commit is incomplete (hook?): expected exactly the item and its index, got $n_cnames path(s)"
   [ -z "$post" ] || fail "ledger not clean after commit: $(printf '%s' "$post" | tr '\n' ' ')"
 }
 

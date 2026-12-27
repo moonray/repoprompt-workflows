@@ -431,7 +431,8 @@ def _map_issue_failure(message):
         raise TwError("conflict", message)
     if message.startswith(("ledger commit failed:", "ledger restore failed:",
                            "ledger not clean after commit:",
-                           "ledger commit includes unexpected paths:")):
+                           "ledger commit includes unexpected paths:",
+                           "ledger commit is incomplete:")):
         # #40: the both-or-neither commit guarantee failed loudly; the engine
         # has already restored the pre-mutation files (or the commit landed
         # and the residue is reported, never silently left). Prefix matching,
@@ -757,9 +758,12 @@ def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
     trunk (non-GitHub repos are trunk-based; the skill commits before closing).
     Referencing commits whose changed paths are ALL inside the ledger dir are
     housekeeping — the engine's own item+index syncs (#40) — and never satisfy
-    this check. A mixed commit (real work plus a ledger sync, the pre-#40
-    manual convention) still counts, and a referencing commit that changed
-    nothing (an empty anchor commit) does too."""
+    this check. So are commits whose SUBJECT carries the engine-owned
+    "track-work: " prefix (a hook-widened engine commit the engine itself
+    rejected must not authorize close later, whatever a hook stuffed into
+    it). A mixed commit (real work plus a ledger sync, the pre-#0 manual
+    convention) without the prefix still counts, and a referencing commit
+    that changed nothing (an empty anchor commit) does too."""
     base, _, num = item_id.partition("-")
     num = num.lstrip("0") or "0"
     grep = []
@@ -780,6 +784,9 @@ def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
         sha, _, message = record.partition("\x1f")
         if not rx.search(message):
             continue
+        subject = message.splitlines()[0] if message.strip() else ""
+        if subject.startswith("track-work: "):
+            continue          # engine-owned housekeeping namespace (#40)
         # -z: NUL-delimited names, immune to git's path quoting;
         # --diff-merges=first-parent: a merge is judged by what it actually
         # brought in, so a ledger-only merge cannot pass as an empty anchor.

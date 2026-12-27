@@ -945,6 +945,17 @@ class TestFileLedgerCommit(FileBackendFixture):
         self.assertEqual(env["error"]["code"], "blocked")
         self.assertIn("unexpected paths", env["error"]["message"])
         self.assertIn("decoy.txt", env["error"]["message"])
+        # the widened commit landed but must never authorize close later,
+        # even after the hook is gone: engine-owned subjects are not evidence
+        os.remove(hook)
+        code, env, _, _ = run_tw("close", "ISSUE-001", cwd=root)
+        self.assertEqual(code, 1)
+        self.assertEqual(env["error"]["code"], "landed-evidence")
+        # and a real referencing work commit still closes it
+        self.commit(root, "Fixes ISSUE-001: the real work")
+        code, env, out, _ = run_tw("close", "ISSUE-001", cwd=root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(env["evidence"]["check"], "commit")
 
     def test_engine_ledger_commits_are_not_landed_evidence(self):
         # Regression guard for the #40 fix: the engine's own ledger commits
