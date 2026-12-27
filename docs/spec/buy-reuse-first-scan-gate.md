@@ -1,7 +1,7 @@
 ---
 title: Buy/Reuse-First Scan Gate
 issue: 38
-status: draft
+status: active
 ---
 
 # Buy/Reuse-First Scan Gate
