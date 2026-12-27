@@ -430,9 +430,11 @@ def _map_issue_failure(message):
     if "ledger dirty" in message:
         # #40: a raw edit / pre-existing dirt is never swept into the engine's commit.
         raise TwError("conflict", message)
-    if "ledger commit failed" in message or "ledger restore failed" in message:
+    if ("ledger commit failed" in message or "ledger restore failed" in message
+            or "ledger not clean after commit" in message):
         # #40: the both-or-neither commit guarantee failed loudly; the engine
-        # has already restored the pre-mutation files.
+        # has already restored the pre-mutation files (or the commit landed
+        # and the residue is reported, never silently left).
         raise TwError("blocked", message)
     if "issues path component is not a directory" in message:
         raise TwError("not-found", "bad issues-dir scope: %s" % message)
@@ -725,6 +727,17 @@ def cmd_status_file(ctx, ident):
                                          "labels": after.get("labels", [])})
 
 
+def _effective_issues_dir(ident):
+    """The ledger dir with engine precedence (#40): ambient TW_ISSUES_DIR wins
+    over config (mirroring issue.sh via _issue_env), then config, then the
+    default; normalized like the engine (leading ./ stripped, no trailing
+    slash) so evidence exclusion matches the paths git reports."""
+    d = os.environ.get("TW_ISSUES_DIR") or ident["issues_dir"] or ".agents/issues"
+    while d.startswith("./"):
+        d = d[2:]
+    return d.strip("/")
+
+
 def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
     """The landed-evidence commit (S-038 file half): a commit whose message
     references the item — padded or unpadded numeric form, digit-bounded so
@@ -751,10 +764,14 @@ def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
         sha, _, message = record.partition("\x1f")
         if not rx.search(message):
             continue
-        lrc, names = _git(["show", "--name-only", "--format=", sha.strip()], cwd=root)
+        # -z: NUL-delimited names, immune to git's path quoting;
+        # --diff-merges=first-parent: a merge is judged by what it actually
+        # brought in, so a ledger-only merge cannot pass as an empty anchor.
+        lrc, names = _git(["show", "-z", "--name-only", "--format=",
+                           "--diff-merges=first-parent", sha.strip()], cwd=root)
         if lrc != 0:
             continue
-        changed = [n.strip() for n in names.splitlines() if n.strip()]
+        changed = [n for n in names.split("\0") if n]
         if changed and all(n.startswith(ledger) for n in changed):
             continue                      # ledger-only housekeeping, not landed work
         return sha.strip()
@@ -794,8 +811,7 @@ def cmd_close_file(ctx, ident):
     if matching:
         evidence = {"check": "exempt-label", "label": matching[0]}
     else:
-        sha = _referencing_commit(ident["root"], ref,
-                                  ident["issues_dir"] or ".agents/issues")
+        sha = _referencing_commit(ident["root"], ref, _effective_issues_dir(ident))
         if sha is None:
             raise TwError("landed-evidence",
                           "no commit referencing %s found in the log and the item carries no "

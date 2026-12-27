@@ -74,6 +74,31 @@ if sh "$ISSUE" status ISSUE-001 review >/dev/null 2>&1; then
   echo "raw ledger edit swept into an engine commit" >&2; exit 1
 fi
 grep -q '^status: backlog' .agents/issues/ISSUE-001.md || { echo "refusal mutated the item" >&2; exit 1; }
+git checkout -q -- .agents/issues
 
+# snapshot failure (unwritable TMPDIR) must refuse loudly, mutate nothing,
+# and release the lock - never delete live files to "roll back"
+if TMPDIR=/nonexistent-rpw40 sh "$ISSUE" status ISSUE-001 review >/dev/null 2>&1; then
+  echo "snapshot failure silently swallowed" >&2; exit 1
+fi
+grep -q '^status: backlog' .agents/issues/ISSUE-001.md || { echo "snapshot failure mutated the item" >&2; exit 1; }
+[ -z "$(git status --porcelain -- .agents/issues)" ] || { echo "ledger dirty after snapshot failure" >&2; exit 1; }
+sh "$ISSUE" status ISSUE-001 review >/dev/null    # lock was released: this succeeds
+
+# a signal landing mid-commit never leaves residue: a commit git completed is
+# authoritative; cleanup reconciles against git's actual state
+printf '#!/bin/sh\nsleep 5\nexit 0\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+sh "$ISSUE" status ISSUE-001 in-progress >/dev/null 2>&1 &
+spid=$!
+sleep 1
+kill -TERM "$spid" 2>/dev/null || :
+wait "$spid" 2>/dev/null || :
+[ -z "$(git status --porcelain -- .agents/issues)" ] || { echo "ledger dirty after mid-commit signal" >&2; exit 1; }
+grep -q '^status: in-progress' .agents/issues/ISSUE-001.md || { echo "committed flip lost to signal rollback" >&2; exit 1; }
+rm -f .git/hooks/pre-commit
+sh "$ISSUE" status ISSUE-001 in-progress >/dev/null    # idempotent no-op proves the lock was released
+
+[ -z "$(git status --porcelain -- .agents/issues)" ] || { echo "ledger dirty at suite end" >&2; exit 1; }
 sh -n "$ISSUE"
 echo "issue.sh tests passed"

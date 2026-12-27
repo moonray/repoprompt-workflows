@@ -853,6 +853,81 @@ class TestFileLedgerCommit(FileBackendFixture):
         self.assertEqual(code, 0, out)
         self.assertEqual(env["evidence"]["check"], "commit")
 
+    def test_snapshot_failure_leaves_ledger_untouched(self):
+        # Review finding: a failed snapshot used to arm the rollback with the
+        # existence flags unset, and the trap's "absent" restore deleted the
+        # live item and index. It must refuse loudly and mutate nothing.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root,
+                                   env_extra={"TMPDIR": "/nonexistent-rpw40"})
+        self.assertEqual(code, 1, out)
+        self.assertEqual(env["error"]["code"], "blocked")
+        self.assertIn("snapshot", env["error"]["message"])
+        self.assertIn("status: draft", self.item_text(root, "ISSUE-001"))  # untouched
+        self.assertEqual(self.git_status(root), "")
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 0, out)                      # lock was released
+
+    def test_close_uses_ambient_issues_dir_for_evidence(self):
+        # Review finding: the engine honors ambient TW_ISSUES_DIR over config;
+        # the close gate must resolve the ledger dir the same way, or the
+        # engine's own commits under the ambient dir satisfy the gate.
+        root = self.make_repo()
+        env_extra = {"TW_ISSUES_DIR": "docs/backlog"}
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1",
+               cwd=root, env_extra=env_extra)
+        run_tw("status", "ISSUE-001", "in-progress", cwd=root, env_extra=env_extra)
+        code, env, out, _ = run_tw("close", "ISSUE-001", cwd=root, env_extra=env_extra)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(env["error"]["code"], "landed-evidence")
+        self.assertIn("status: in-progress", self.item_text(root, "ISSUE-001",
+                                                            issues_dir="docs/backlog"))
+
+    def test_engine_stdout_stays_result_only_on_id_named_branch(self):
+        # Review finding: git's commit summary line ("[ISSUE-7-fix abc] …")
+        # used to reach stdout before the engine result, and create parsed
+        # the first ISSUE-NNN it saw. -q keeps the result line authoritative.
+        root = self.make_repo()
+        subprocess.run(["git", "-C", root, "checkout", "-q", "-b", "ISSUE-7-fix"],
+                       check=True, capture_output=True)
+        code, env, out, _ = run_tw("create", "--title", "One", "--type", "bug",
+                                   "--priority", "p1", cwd=root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(env["item"]["id"], "ISSUE-001")
+        self.assertEqual(self.git_status(root), "")
+
+    def test_hidden_untracked_files_still_refuse(self):
+        # Review finding: status.showUntrackedFiles=no hid raw ledger files
+        # from the pre-mutation check. --untracked-files=all restores the
+        # loud refusal.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        subprocess.run(["git", "-C", root, "config", "status.showUntrackedFiles", "no"],
+                       check=True, capture_output=True)
+        with open(os.path.join(root, ".agents/issues/ISSUE-002.md"), "w") as f:
+            f.write("raw untracked item\n")
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(env["error"]["code"], "conflict")
+        self.assertIn("ledger dirty", env["error"]["message"])
+
+    def test_bracketed_issues_dir_is_treated_literally(self):
+        # Review finding: git pathspecs are patterns - a configured dir with
+        # wildcard characters selected the wrong paths. --literal-pathspecs
+        # keeps the ledger dir exact.
+        root = self.make_repo(config_yaml="issues_dir: docs/ba[ck]\n")
+        code, env, out, _ = run_tw("create", "--title", "One", "--type", "bug",
+                                   "--priority", "p1", cwd=root)
+        self.assertEqual(code, 0, out)
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 0, out)
+        ledger = subprocess.run(
+            ["git", "--literal-pathspecs", "-C", root, "status", "--porcelain",
+             "--untracked-files=all", "--", "docs/ba[ck]"],
+            capture_output=True, text=True, check=True).stdout
+        self.assertEqual(ledger, "")                     # the ledger itself is clean
+
     def test_engine_ledger_commits_are_not_landed_evidence(self):
         # Regression guard for the #40 fix: the engine's own ledger commits
         # reference the item but must not self-satisfy close's evidence gate;

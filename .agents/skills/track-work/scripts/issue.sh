@@ -25,6 +25,8 @@ snap_item=""; snap_index=""; snap_item_path=""; snap_index_path=""
 snap_item_exists=0; snap_index_exists=0
 git_err=""
 ledger_phase=""
+keep_snapshots=0
+ledger_tmp=""
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -98,99 +100,151 @@ check_id() {
 }
 
 write_index() {
-  for f in "$DIR"/ISSUE-*.md; do
-    [ -f "$f" ] && [ ! -L "$f" ] || continue
-    id=$(getf id "$f")
-    check_id "$id" || { printf '%s\n' "invalid issue ID in ledger file: $f" >&2; return 1; }
+  # Loop vars are wid/wf: the engine's own $id/$f stay intact for the caller's
+  # commit subject and result line (#40 review: clobbering them mislabeled
+  # mutations whenever a higher-numbered item existed).
+  for wf in "$DIR"/ISSUE-*.md; do
+    [ -f "$wf" ] && [ ! -L "$wf" ] || continue
+    wid=$(getf id "$wf")
+    check_id "$wid" || { printf '%s\n' "invalid issue ID in ledger file: $wf" >&2; return 1; }
   done
   tmp=$(mktemp "$DIR/.README.XXXXXX") || { printf '%s\n' "could not create index temp file" >&2; return 1; }
+  ledger_tmp="$tmp"
   {
     printf '%s\n\n' "# Issues"
     printf '%s\n\n' "Shared team backlog - committed. Managed by the \`track-work\` skill (\`issue.sh\`)."
     printf '%s\n' "| ID | Status | Type | Priority | Title |"
     printf '%s\n' "|----|--------|------|----------|-------|"
-    for f in "$DIR"/ISSUE-*.md; do
-      [ -f "$f" ] && [ ! -L "$f" ] || continue
-      id=$(getf id "$f")
+    for wf in "$DIR"/ISSUE-*.md; do
+      [ -f "$wf" ] && [ ! -L "$wf" ] || continue
+      wid=$(getf id "$wf")
       printf '| [%s](%s) | %s | %s | %s | %s |\n' \
-        "$id" "$(basename "$f")" "$(getf status "$f")" "$(getf type "$f")" "$(getf priority "$f")" "$(md_escape "$(getf title "$f")")"
+        "$wid" "$(basename "$wf")" "$(getf status "$wf")" "$(getf type "$wf")" "$(getf priority "$wf")" "$(md_escape "$(getf title "$wf")")"
     done
-  } > "$tmp" || { rm -f "$tmp"; printf '%s\n' "could not write index" >&2; return 1; }
-  mv "$tmp" "$DIR/README.md" || { rm -f "$tmp"; printf '%s\n' "could not replace index" >&2; return 1; }
+  } > "$tmp" || { rm -f "$tmp"; ledger_tmp=""; printf '%s\n' "could not write index" >&2; return 1; }
+  mv "$tmp" "$DIR/README.md" || { rm -f "$tmp"; ledger_tmp=""; printf '%s\n' "could not replace index" >&2; return 1; }
+  ledger_tmp=""
+}
+
+_pair_rel() {
+  item_rel="${snap_item_path#"$repo_root"/}"
+  index_rel="$DIR_REL/README.md"
 }
 
 cleanup() {
-  # A signal landing mid-mutation (between snapshot and commit) rolls the
-  # ledger back too - both or neither holds under interrupts (#40).
+  # EXIT-time reconciliation (#40): mid-mutation exits roll the pair back;
+  # once the commit is in flight, git's actual state decides - a commit git
+  # completed is never rolled back, an unfinished one is. Best-effort here:
+  # this runs from a trap and must not exit before the lock is released.
   if [ "$ledger_phase" = mutating ]; then
-    ledger_restore || :
+    _restore_files || :
+    _unstage_pair || :
+  elif [ "$ledger_phase" = committing ]; then
+    _pair_rel
+    post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$item_rel" "$index_rel" 2>/dev/null || echo dirty)
+    if [ -n "$post" ]; then
+      _restore_files || :
+      _unstage_pair || :
+    fi
   fi
   [ -n "$LOCK" ] && rmdir "$LOCK" 2>/dev/null || :
-  rm -f "$snap_item" "$snap_index" "$git_err" 2>/dev/null
+  [ "$keep_snapshots" = 1 ] || rm -f "$snap_item" "$snap_index" "$git_err" 2>/dev/null
+  rm -f "$ledger_tmp" 2>/dev/null
 }
 
 acquire_lock() {
   ensure_dir
   LOCK="$DIR/.track-work.lock"
   mkdir "$LOCK" 2>/dev/null || fail "another track-work mutation is in progress: $LOCK"
-  trap 'cleanup' EXIT HUP INT TERM
+  # POSIX signal traps RESUME the script unless they exit - a trap that only
+  # cleaned up would leave the mutation running without its lock (#40 review).
+  # Exiting here runs the EXIT trap, which reconciles the ledger.
+  trap 'cleanup' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
 }
 
 ledger_clean() {
   # Both-or-neither precondition (#40): refuse loudly when the ledger carries
   # uncommitted changes (a raw edit masquerading as an engine mutation, or a
   # stale temp) instead of sweeping it into the engine's own commit.
-  if ! st=$(git -C "$repo_root" status --porcelain -- "$DIR_REL"); then
+  # --untracked-files=all overrides status.showUntrackedFiles=no hiding raw
+  # files; --literal-pathspecs keeps a configured dir with wildcard
+  # characters from selecting other paths. The lock dir is empty and git
+  # never lists empty directories, so it needs no exclusion.
+  if ! st=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$DIR_REL"); then
     fail "ledger check failed: git status could not run"
   fi
-  [ -n "$st" ] || return 0
-  st=$(printf '%s\n' "$st" | grep -v '\.track-work\.lock' || true)
   [ -z "$st" ] || fail "ledger dirty: uncommitted changes under $DIR_REL - commit or stash them before mutating the ledger"
 }
 
 ledger_snapshot() {
   # $1 item path, $2 index path - capture pre-mutation state for rollback.
+  # The rollback phase arms only AFTER both snapshots are durable: a failed
+  # snapshot must never arm the trap's restore, which reads a missing
+  # snapshot as "file was absent" and would delete live ledger files (#40
+  # review).
   snap_item_path="$1"; snap_index_path="$2"
   snap_item_exists=0; snap_index_exists=0
-  ledger_phase=mutating
   if [ -e "$1" ]; then
     snap_item=$(mktemp "${TMPDIR:-/tmp}/tw-snap.XXXXXX") || fail "could not snapshot item"
-    cp "$1" "$snap_item" || fail "could not snapshot item"
+    cp "$1" "$snap_item" || { rm -f "$snap_item"; fail "could not snapshot item"; }
     snap_item_exists=1
   fi
   if [ -e "$2" ]; then
     snap_index=$(mktemp "${TMPDIR:-/tmp}/tw-snap.XXXXXX") || fail "could not snapshot index"
-    cp "$2" "$snap_index" || fail "could not snapshot index"
+    cp "$2" "$snap_index" || { rm -f "$snap_index"; fail "could not snapshot index"; }
     snap_index_exists=1
   fi
+  ledger_phase=mutating
+}
+
+_restore_files() {
+  # Pre-mutation bytes back in place (both-or-neither rollback, #40).
+  if [ "$snap_item_exists" = 1 ]; then
+    cp "$snap_item" "$snap_item_path" 2>/dev/null || return 1
+  else
+    rm -f "$snap_item_path" 2>/dev/null || return 1
+  fi
+  if [ "$snap_index_exists" = 1 ]; then
+    cp "$snap_index" "$snap_index_path" 2>/dev/null || return 1
+  else
+    rm -f "$snap_index_path" 2>/dev/null || return 1
+  fi
+  return 0
+}
+
+_unstage_pair() {
+  # Drop the staged copies (git add ran before the failed commit) - leaving
+  # them would keep the pair staged-modified against HEAD. On unborn HEAD
+  # there is no HEAD to reset to; --ignore-unmatch makes absent entries
+  # harmless while real removal failures still propagate.
+  _pair_rel
+  if git -C "$repo_root" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+    git --literal-pathspecs -C "$repo_root" reset -q HEAD -- "$item_rel" "$index_rel" 2>/dev/null || return 1
+  else
+    git --literal-pathspecs -C "$repo_root" rm --cached -q --ignore-unmatch -- "$item_rel" "$index_rel" 2>/dev/null || return 1
+  fi
+  return 0
 }
 
 ledger_restore() {
-  # Both-or-neither rollback (#40): put item and index back exactly as they were.
+  # Both-or-neither rollback (#40): put item and index back exactly as they
+  # were, unstaged and all. A failed unstage is judged by the resulting state
+  # (a transient index.lock failure with nothing left staged is converged);
+  # genuine residue is loud and PRESERVES the snapshots for recovery.
   restore_failed=0
-  if [ "$snap_item_exists" = 1 ]; then
-    cp "$snap_item" "$snap_item_path" 2>/dev/null || restore_failed=1
-  else
-    rm -f "$snap_item_path" 2>/dev/null || restore_failed=1
-  fi
-  if [ "$snap_index_exists" = 1 ]; then
-    cp "$snap_index" "$snap_index_path" 2>/dev/null || restore_failed=1
-  else
-    rm -f "$snap_index_path" 2>/dev/null || restore_failed=1
-  fi
-  # Drop the staged copies too (git add ran before the failed commit) - leaving
-  # them would keep the pair staged-modified against HEAD.
-  item_rel="${snap_item_path#"$repo_root"/}"
-  index_rel="$DIR_REL/README.md"
-  if git -C "$repo_root" rev-parse -q --verify HEAD >/dev/null 2>&1; then
-    git -C "$repo_root" reset -q HEAD -- "$item_rel" "$index_rel" 2>/dev/null || restore_failed=1
-  else
-    git -C "$repo_root" rm --cached -q -- "$item_rel" "$index_rel" 2>/dev/null || :
-  fi
-  [ "$restore_failed" = 0 ] || {
-    ledger_phase=""        # keep the snapshots: cleanup must not delete them
-    fail "ledger restore failed: $DIR was not fully rolled back - pre-mutation snapshots kept at $snap_item and $snap_index"
+  _restore_files || restore_failed=1
+  _unstage_pair || {
+    post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$item_rel" "$index_rel" 2>/dev/null || echo dirty)
+    [ -z "$post" ] || restore_failed=1
   }
+  if [ "$restore_failed" = 1 ]; then
+    keep_snapshots=1
+    ledger_phase=""
+    fail "ledger restore failed: $DIR was not fully rolled back - pre-mutation snapshots kept at $snap_item and $snap_index"
+  fi
   ledger_phase=""
 }
 
@@ -198,26 +252,36 @@ ledger_commit() {
   # $1 commit message. Commits item and index together - both or neither
   # (#40): on failure the pre-mutation files are restored and the engine
   # fails loudly; a no-content change (idempotent flip) commits nothing.
-  item_rel="${snap_item_path#"$repo_root"/}"
-  index_rel="$DIR_REL/README.md"
+  # -q keeps git's branch/summary line off stdout (the engine's stdout is a
+  # machine-consumed result line); --literal-pathspecs keeps configured dir
+  # names with wildcard characters from selecting other paths.
+  _pair_rel
   git_err=$(mktemp "${TMPDIR:-/tmp}/tw-git.XXXXXX") || fail "could not create git-error temp"
-  if ! git -C "$repo_root" add -- "$item_rel" "$index_rel" 2>"$git_err"; then
+  if ! git --literal-pathspecs -C "$repo_root" add -- "$item_rel" "$index_rel" 2>"$git_err"; then
     detail=$(tail -n 1 "$git_err" 2>/dev/null)
     [ -n "$detail" ] || detail="no message from git"
     ledger_restore
     fail "ledger commit failed: git add rejected the ledger ($detail)"
   fi
-  if git -C "$repo_root" diff --cached --quiet -- "$item_rel" "$index_rel" 2>/dev/null; then
+  if git --literal-pathspecs -C "$repo_root" diff --cached --quiet -- "$item_rel" "$index_rel" 2>/dev/null; then
     ledger_phase=""
     return 0
   fi
-  if ! git -C "$repo_root" commit -m "$1" -- "$item_rel" "$index_rel" 2>"$git_err"; then
+  # The commit itself is the atomicity point: signals deferred here land
+  # after git returns, and cleanup reconciles against git's actual result
+  # instead of blindly restoring over a commit git completed.
+  ledger_phase=committing
+  if ! git --literal-pathspecs -C "$repo_root" commit -q -m "$1" -- "$item_rel" "$index_rel" 2>"$git_err"; then
     detail=$(tail -n 1 "$git_err" 2>/dev/null)
     [ -n "$detail" ] || detail="git commit exited nonzero without a message"
     ledger_restore
     fail "ledger commit failed: $detail"
   fi
+  # Engine success means a clean ledger: a post-commit hook that dirtied the
+  # pair is reported loudly, never silently left behind (#40).
+  post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$item_rel" "$index_rel" 2>/dev/null || echo dirty)
   ledger_phase=""
+  [ -z "$post" ] || fail "ledger not clean after commit: $(printf '%s' "$post" | tr '\n' ' ')"
 }
 
 next_id() {
@@ -255,6 +319,7 @@ cmd_new() {
   ledger_clean
   ledger_snapshot "$f" "$DIR/README.md"
   tmp=$(mktemp "$DIR/.$id.XXXXXX") || fail "could not create issue temp file"
+  ledger_tmp="$tmp"
   if [ -n "$body" ]; then
     # Caller-supplied body replaces the template wholesale (redaction is the
     # caller's duty — the engine only writes, locks, and swaps atomically).
@@ -301,7 +366,8 @@ $title
 EOF
   fi
   mv "$tmp" "$f" || fail "could not install issue"
-  write_index || { ledger_restore; fail "index sync failed for $id"; }
+  ledger_tmp=""
+  write_index || { ledger_restore; fail "could not write index for $id"; }
   ledger_commit "track-work: new $id"
   printf '%s  (%s)\n' "$f" "$id"
 }
@@ -344,7 +410,7 @@ cmd_status() {
   [ "$2" = blocked ] || set_field "$1" previous_status "$2"
   [ "$2" != blocked ] || [ "$current" = blocked ] || set_field "$1" previous_status "$current"
   set_field "$1" status "$2"
-  write_index || { ledger_restore; fail "index sync failed for $1"; }
+  write_index || { ledger_restore; fail "could not write index for $1"; }
   ledger_commit "track-work: $1 -> $2"
   printf '%s -> %s\n' "$1" "$2"
 }
