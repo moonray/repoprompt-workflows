@@ -6,7 +6,7 @@
 
 - **Lineage:** rpw-36 (moonray/repoprompt-workflows#36 — model-routing role→model table re-evaluation, claude-sonnet-5-6 trigger)
 - **Epoch:** 1 · predecessor_handoff: none · preparation maintenance_outcome: committed_complete
-- **Lifecycle state:** running · pipeline phase: T1 complete → T2 (live observation + fresh cited evidence)
+- **Lifecycle state:** running · pipeline phase: T5 complete (review + remediation) → T6
 - **Invocation mode:** orchestrated (Loop stops at `merge_ready`; publication/landing/status_close/replacement/cleanup = Backlog)
 - **Worktree:** unbound (route note) — repoprompt-workflows root checkout, branch `backlog/36-model-routing-reeval`; no worktree created/switched
 - **base_sha:** f7cb6782a2c3e70717b0292ecb8768c9ae0edb62 (merge-base HEAD↔main, verified)
@@ -52,8 +52,8 @@ Repo constraints (AGENTS.md, applicable): content repo — no build/test suite; 
 | T1 identity/isolation/inventory baseline | plan §T1 | docs/progress/model-routing-reeval-loop.md | orchestrator | done — commit e3f45d0fdebd55b5a3ddb9e434112d6b54553402 | §T1: identity match, isolation resolved, seams dispositioned, readiness implementable |
 | T2 live observation + fresh cited evidence | plan §T2 | progress doc (+ invocation-local scratch) | orchestrator + explore children | done — evidence frozen below (§T2); no table edit | 3 probes (1 infra-death + recovery), 7 own fetches + 2 spot-verifications, live settings/backend/catalog reads |
 | T3 verdicts, dispatch verification, record publication | plan §T3 | .agents/skills/model-routing/references/evaluation-log.md (new), progress doc | orchestrator (attempts ride real consultations) | done — record committed (SHA below) | §T3 + the committed record (S-001–S-010) |
-| T4 atomic skill + standing spec + matrix | plan §T4 | SKILL.md, docs/spec/model-routing.md, docs/spec/model-routing.conformance.md, progress doc | orchestrator | pending T3 | — |
-| T5 coordinated validation + review + report | plan §T5 | progress doc | orchestrator + oracle (Review & Refine consult, degraded route allowed) | pending T4 | — |
+| T4 atomic skill + standing spec + matrix | plan §T4 | SKILL.md, docs/spec/model-routing.md, docs/spec/model-routing.conformance.md, progress doc | orchestrator | done — commit 9072a510f5dc4502e4ed92a5291e1f059b69be24 | §T4: verdicts applied, S-010–S-019 appended (headings intact), matrix delta audit, W1–W12 recorded before the matrix cited them |
+| T5 coordinated validation + review + report | plan §T5 | progress doc | orchestrator + oracle (Review & Refine consult, degraded route allowed) | done — review verdict CHANGES REQUESTED → remediated in-run; remediation commit below | §T5: findings table + dispositions; boundary re-verified |
 | T6 issue conformance matrix + conditional promotion | plan §T6 | docs/spec/model-routing-reeval.conformance.md (new), spec frontmatter, docs/spec/README.md row, progress doc | orchestrator | pending T5 | — |
 
 ## T1 — identity, isolation, seam inventory (2026-12-27)
@@ -165,8 +165,8 @@ All preferred selections named by the final verdicts carry issued attempts with 
 | # | Branch | Expected observable result | Outcome |
 |---|---|---|---|
 | W1 | All roles retain | Three refreshed rationales citing the record; selections unchanged; date advanced | Pass — also the live run's actual shape |
-| W2 | Challenger wins a role | Changed preferred model/effort; rationale cites the evidence section | Pass — staged procedure step 8 + S-013 semantics |
-| W3 | Mixed conclusive/inconclusive | Inconclusive row byte-identical; global date preserved | Pass — step 6 conditional-advance rule |
+| W2 | Challenger wins a role | Changed preferred model/effort; rationale cites the evidence section | Pass — procedure step 9 + S-013 semantics |
+| W3 | Mixed conclusive/inconclusive | Inconclusive row byte-identical; global date preserved | Pass — procedure step 8's conditional-advance rule + S-015 (rule restored in remediation round 2) |
 | W4 | All roles inconclusive | Rows and date preserved; missing evidence + completion conditions reported | Pass — S-015 + the report's gap obligations |
 | W5 | Context changes family | Review reconsidered as a constrained pair; no same-family published pair | Pass — step 6 pair rule + cross-family invariant |
 | W6 | Favored candidate carries adverse latency | Explicit disposition in its rationale | Pass — S-012; the live run also dispositioned GLM/Sonnet/Fable signals |
@@ -175,9 +175,49 @@ All preferred selections named by the final verdicts carry issued attempts with 
 | W9 | Claude quota/credits failure | `verification unavailable`; available lanes continue; never counted as rejection or resolution | Pass — also the live run's Fable@high outcome (receipt 6) |
 | W10 | One proposed roster member unverified | Entire proposal withheld; explicit keep with reason | Pass — S-019 + the D6 unverified-member rule |
 | W11 | Backend family outside hook coverage | Live-listed default still inspected and dispositioned | Pass — also live (all four GLM-family labels, S-018) |
-| W12 | Second run the same date | New ordinal anchor; prior section unchanged | Pass — D3 anchor convention + pre-append byte-identity check |
+| W12 | Second run the same date | New ordinal anchor; prior section unchanged | Pass — procedure step 8's ordinal convention + D3 anchor rule + pre-append byte-identity check |
 
 Method: each unexercised branch was traced through the staged procedure text and the fresh standing-spec wording to the observable result it must produce; branches the live run itself exercised are marked "also live". No synthetic input was written to the evaluation log. The matrix's delta audit cites these outcomes as controlled evidence where no live branch fired.
+
+## T5 — coordinated validation, review, remediation (2026-12-27)
+
+**Independent review (Review & Refine; oracle budget key `rpw-36/final-review`):**
+- Attempt 1 (group 97C6080E, 3/3 lanes): **failed delivery** — the packet attached a stale tab selection and a failed diff; all lanes refused to fabricate findings ("this is not a clean result; do not count this lane as a pass"); recorded void, no verdict consumed.
+- Attempt 2 (group EC86D8D4, 3/3 lanes: opus lead ×2 via the lead-lane override, astra-medium): substantive verdict — **CHANGES REQUESTED** (0 P0). Verdict 1/1 + attempt 2/2 consumed. Bonus receipt: 4th alias resolution (lead-lane override `claude_code__opus:medium`, lane self-reported claude-opus-5-6).
+
+**Findings (deduped by signature; every quote verified against ground truth before acceptance — none rejected as false, none deferred):**
+
+| Path | Finding (normalized) | Severity | Disposition |
+|---|---|---|---|
+| skill.md | procedure-publishes-record-before-verdicts-and-dispatch | P1 | fixed — procedure reordered: new step 5 observes governed settings; provisional verdicts (6) → dispatch (7) → finalize + publish record (8) → rows (9) → propose/report (10) |
+| evaluation-log | sonnet-below-class-on-every-axis-contradicted | P1 | fixed — superseding section item 1 (precise shared-harness/unique-axis statement) |
+| evaluation-log | fable-fc-score-omitted-from-escalation-verdict | P1 | fixed — item 2 adds FC 49.1% @xhigh + outweighed disposition |
+| evaluation-log | escalation-retain-uses-non-invariant-seat-occupancy | P1 | fixed — item 3 re-grounds on unique-axis evidence; seat occupancy demoted to architectural note |
+| evaluation-log | constrained-pair-omits-gpt-reviewer | P1 | fixed — item 4b completes the pair (GPT-family reviewer candidates carry no review-role evidence); retain stands; re-visit condition recorded |
+| conformance | portability-row-false-live-wiring-in-skill | P1 | fixed — alias ids removed from the skill's current guidance (cell + wiring paragraph point to the record); historical incident paragraph keeps dated mentions as history; matrix claim now true |
+| spec | S-016 not-attempted treated as outcome (lane 3) | P1 | fixed — S-016 Then + skill step 7: an unissued attempt is an incomplete-verification state forcing inconclusive |
+| skill.md | procedure-omits-live-settings-observation | P2 | fixed — new procedure step 5 (masked summaries are not observations) |
+| evaluation-log | sol-long-band-cache-price-not-dispositioned | P2 | fixed — item 4a (fact + non-decisive disposition + re-visit condition); skill cell corrected to tied-cheapest with bands |
+| skill.md | fable-verification-unavailable-undisclosed (+ availability branch gap) | P2 | fixed — skill cell discloses; constraint + S-017 Given cover the unavailable branch |
+| ledger | stale-phase-t4-status-missing-t3-sha | P2 | fixed — this update (rows, phase, SHA lines below) |
+| skill.md | unconfigured-override-ids-untested-is-stale | P2 | fixed — astra-low live-verified 2026-12-27 noted in the #19 parenthetical |
+| evaluation-log | astra-aa-score-61-vs-64-unreconciled | P2 | fixed — item 6, relabeled inference by -3 item 15 (different AA index versions) |
+| evaluation-log | review-lane-cost-unchanged-claim-false | P2 | fixed — item 5 |
+| evaluation-log | s13-url-mismatch-with-ledger | P2 | fixed — item 10; hyphenated URL re-verified by orchestrator fetch (loaded, numbers quoted) |
+| ledger | w8-w12-pass-without-skill-procedure-text | P2 | fixed — no-interim clause (step 10) + ordinal convention (step 8) now in the procedure |
+| evaluation-log | instruction-adherence + Astra latency not dispositioned; Fable cost reclassified | P2 | fixed — items 7–9 |
+| conformance | pairing-and-surface-section-miscounts | nit | fixed in place (this run's fresh delta rows; recorded here) |
+| evaluation-log | trigger-postdates-every-pick-inaccurate | nit | fixed — item 12 |
+| evaluation-log | glm-aa-throughput-order-transposed | nit | fixed — item 11 (5.3=84, 5.4=87) |
+
+**Verdict re-check after corrections** (record item 13): C&D retain, R&R retain, Escalation retain — all stand with re-grounded rationales; all three conclusive; as-of 2026-12-27 stands. The remediation commit carries the superseding record section + skill/spec/matrix corrections + this ledger.
+
+**Re-verification rounds (follow-ups on the same review consultation — continuations, not new substantive verdicts):**
+- Round 1 (chat new-chat-B667DF, 3/3 lanes): original findings confirmed addressed (13–15 per lane; one lane held the availability-branch residual as P2); verdict CHANGES STILL REQUIRED on NEW findings introduced by the round-1 remediation — headline: the reorder had dropped the conditional as-of rule from the procedure (P1, all three lanes), plus stale step citations (P2), the AA reconciliation asserted as fact (P2), item-1 overcorrection (P2), reviewer pairings outside the inventory (P2), availability invariant/constraint overclaiming vs the unavailable branch (P2), malformed §T5 table (nit), a 6-cell matrix row (nit), and the checkpoint-SHA promise (nit).
+- Round 2 remediation: conditional-date rule restored at procedure step 8 (inconclusive rows byte-identical, date preserved, missing evidence reported); availability invariant qualified (issued attempts + disclosed outcomes for preferred picks; resolution required only for executable proposals); the constraint scoped to issued attempts, unissued routed to S-016; record section `## Evaluation 2026-12-27-3` appended (items 14–17: item-1 narrowed to the coding harnesses; AA reconciliation relabeled inference; reviewer-side pairings documented, effective pairing count 13; second verdict re-check — retains stand, as-of stands); skill row links and the as-of line now cite the corrections sections; matrix step citations repointed (S-011/S-005/S-015 → step 8; S-012's Fable item reclassified per correction 9); §T5 table header fixed to four columns; this ledger's walkthrough references updated.
+- Round 3 (final follow-up, same chat): lanes 1–2 **VERIFIED**; lane 3 CHANGES STILL REQUIRED on two P2 residuals (the -3 item-16 "only measured review evidence" claim — contradicted by its own Sonnet citation; the matrix's effective-pairing count not reconciled to 13) — both also observed by the other lanes as nits with prescribed one-line fixes; all lanes state no verdict impact. Residuals fixed in this same uncommitted batch with the lanes' prescribed wording (item 16 now says neither GPT-family candidate has measured review-role evidence and Opus leads among the measured reviewers; matrix S-010/S-011 rows record 13 effective pairings per -3 item 16; the skill's as-of line adds the -3 link; "never a pick" reworded to "never grounds a conclusive verdict"; this ledger's AA row updated). The -2/-3 record sections are pre-commit drafts (D1: append-only binds committed sections), so in-place correction is legitimate; the committed base section remains byte-untouched. **Review closure:** 2/3 lanes VERIFIED + lane 3's residuals fixed with its own prescribed wording + deterministic revalidation — recorded as the cycle's terminal state; no fourth round is run (the residual items were triple-observed one-liners, not new substance).
+
+**Review-closure note (honest accounting):** a full fresh 3-lane re-review would exceed the lineage oracle ceiling (2 verdicts orchestrated — readiness + final review, both consumed); per the same-consultation cycle, a follow-up on the review chat verifies the remediated files against the lanes' own findings, recorded below. Findings are closed on that verification plus the re-run deterministic validations — recorded as such, never as model opinion alone.
 
 ## Review and escape ledger
 
@@ -189,7 +229,9 @@ Method: each unexercised branch was traced through the staged procedure text and
 - 2026-12-27 (T1): plan §T1 command set run from repo root — identity match (blobs/lineage as recorded in §T1), isolation resolved (both symlinks → editing checkout; arrangement derivation recorded), seam inventory dispositioned (canonical owner + role-only consumers + fixtures + dated evidence; no operational duplicates), ten standing headings, S-010–S-019 free, README row `draft`, references/ absent.
 - 2026-12-27 (T2): live reads recorded in §T2 (planning model, unmasked roster via oracle_utils, catalog/options layers, backend role labels); 7 orchestrator fetches + 3 delegated probes (2 spot-verified); canonical-untouched check clean; no table/log edit made.
 - 2026-12-27 (T3): 3 dispatch attempts issued (opus-5-6:medium → confirmed rejection; astra-low → resolved; fable-5-2:high → verification unavailable, credits-class); evaluation record published + validated (heading unique, anchors/citations resolve, skill untouched); settings/backend re-reads unchanged. Evidence commit = T3 commit (SHA + log blob below).
-- Last safe checkpoint: T3 evidence commit (record + ledger together).
+- 2026-12-27 (SHAs/blobs): T1 e3f45d0fdebd55b5a3ddb9e434112d6b54553402 · T2 f0625508bff808817c04ba0b711516ff0ab78580 · T3 1079a9108249c1bf6f5f018c2186d8fe77bc03f8 (evaluation-log blob da9ca528d928e0dd4dd1af5caa21bf2acf4807c9) · T4 9072a510f5dc4502e4ed92a5291e1f059b69be24.
+- 2026-12-27 (T5): independent review attempt 1 failed delivery (void); attempt 2 → CHANGES REQUESTED (0 P0); all findings remediated in-run (§T5 table); superseding record section 2026-12-27-2 appended; boundary re-verified post-remediation.
+- Last safe checkpoint: T5 remediation commit (SHA recorded at the next ledger update).
 - Resume instruction (if re-entered mid-epoch): read Metadata + Task ledger + this log; re-verify branch/HEAD/dirtiness against the snapshot above; continue at the first non-green task.
 
 ## Context exception log

@@ -22,7 +22,7 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 - Silently mutating user-owned runtime settings; `app_settings` changes are proposed, and the user applies them.
 
 ## Constraints
-- A table entry must name a model verifiable by actual dispatch resolution at the exact model-and-effort id at publication time — settings-write acceptance and options-list visibility are not verification. A preferred selection confirmed not dispatch-resolvable is an explicitly recorded gap, not a silent swap: the row still names the preferred selection, dispatch-verified interim wiring carries the executable load, and a swap-forward condition is recorded (S-017).
+- A table entry must name a model verifiable by actual dispatch resolution at the exact model-and-effort id at publication time — settings-write acceptance and options-list visibility are not verification. A preferred selection whose issued attempt yields a resolution gap — confirmed rejection, or verification unavailable — is an explicitly recorded state, not a silent swap: the row still names the preferred selection, dispatch-verified interim wiring carries the executable load where it exists, and a swap-forward condition is recorded (S-017); a gap with no resolvable interim id proposes no wiring change. An id whose required attempt cannot be issued at all follows S-016's incomplete-verification rule (that role inconclusive), not this gap state.
 - The skill is workspace-portable: no repo-specific paths, and no live setting values baked in (they go stale). Dated observed settings values belong in the evaluation record (the reference file the re-evaluation procedure pins), not in reusable routing guidance.
 - Roles are the stable interface; model identities are data that re-evaluation may replace.
 
@@ -111,10 +111,10 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 ### S-016: Verification is by exact-id dispatch, with recorded outcomes
 - **Given** a verdict names a model as a role's preferred selection (including named alternatives and each offered effort of a retained range)
 - **When** roster verification runs
-- **Then** it is an actual dispatch attempt at the exact model-and-effort id, with the attempted id, date, attributable lane, and outcome recorded (resolved / confirmed rejection / verification unavailable / not attempted); settings-write acceptance and options-list visibility are not verification, and only a resolved outcome supports that id's appearance in a settings proposal
+- **Then** it is an actual dispatch attempt at the exact model-and-effort id, with the attempted id, date, attributable lane, and outcome recorded (resolved / confirmed rejection / verification unavailable); an id whose required attempt cannot be issued at all is an incomplete-verification state that forces that role's verdict inconclusive, with the unissued attempt recorded as the missing evidence; settings-write acceptance and options-list visibility are not verification, and only a resolved outcome supports that id's appearance in a settings proposal
 
 ### S-017: Preferred selections and executable wiring stay distinguishable
-- **Given** a role's preferred selection is confirmed not dispatch-resolvable while an interim id resolves
+- **Given** a role's preferred selection carries a dispatch-resolution gap (confirmed rejection, or verification unavailable), whether or not an interim id resolves
 - **When** the run records the gap
 - **Then** the canonical row still names the preferred selection, proposals carry only dispatch-resolved interim wiring with the swap-forward condition recorded (the stable id served **and** resolved through actual dispatch — an options-list appearance alone is a reason to retry, not evidence); when no resolvable interim id exists, no wiring change is proposed and the gap alone is recorded; verification unavailability on unchanged existing wiring yields an explicit keep
 
