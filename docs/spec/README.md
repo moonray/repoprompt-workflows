@@ -16,6 +16,7 @@ Canonical behavioral contracts. Each spec describes *what* and *why*; plans (der
 | [Runtime Support Tiers](runtime-support-tiers.md) | [#39](https://github.com/moonray/repoprompt-workflows/issues/39) | active |
 | [Stale Artifact Counts in Maintained Docs](stale-artifact-counts.md) | [#37](https://github.com/moonray/repoprompt-workflows/issues/37) | active |
 | [Codex Global Hooks Uninstall Safety](dryrun-uninstall-safety.md) | [#41](https://github.com/moonray/repoprompt-workflows/issues/41) | active |
+| [Buy/Reuse-First Scan Gate](buy-reuse-first-scan-gate.md) | [#38](https://github.com/moonray/repoprompt-workflows/issues/38) | draft |
 | [Spec Generation Workflow](spec.md) | none | implemented |
 | [Test Generation Workflow](test.md) | none | implemented |
 | [Loop Workflow](loop.md) | none | implemented |

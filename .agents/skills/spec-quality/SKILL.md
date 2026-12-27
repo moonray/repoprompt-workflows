@@ -67,7 +67,7 @@ Specs stay at the what/why level. Put findings in `contract_level_findings` when
 - phased delivery steps, task breakdowns, or sequencing;
 - test file structure or implementation-specific test mechanics.
 
-When possible, recommend either removing the material or rewriting it as an observable behavioral constraint.
+When possible, recommend either removing the material or rewriting it as an observable behavioral constraint. Buy/reuse-first scan records (candidates, dispositions, rationale, absence evidence) are predetermined-contract evidence, not implementation planning — do not flag them under this check.
 
 ### 3. Check scenario quality
 
@@ -100,6 +100,37 @@ Put findings in `surface_findings` when:
 
 Prefer existing repository terms and surfaces over invented names whenever repository context is available.
 
+### 5a. Check buy/reuse-first scan records
+
+**Trigger.** The scan covers every nontrivial I/O or algorithmic capability in the spec's scope — a capability named in the spec's proposals or necessarily implied by them (without it, a proposed behavior cannot function) whose job is commonly provided by maintained solutions: format decoding, parsing, protocol or API clients, store extraction, querying, rendering, sending, or an algorithm with established library implementations. The exemption is by function, not packaging: glue code, configuration, and thin wrappers that delegate the commodity work are out; a one-off script that itself implements commodity work is in. When classification is uncertain, the surface is recorded.
+
+**Record.** Each qualifying surface carries one record in the generated spec's Proposed Surface, beside the surface elements it disposes, with the fields `surface` (the capability being disposed), `candidates` (every maintained solution considered — external libraries, in-repo helpers, platform or standard-library APIs, external tools, hosted services — each real and locatable, viable or subsequently rejected; empty only when the search found nothing viable), `disposition` (`reuse <named provider>` naming a provider from that record's `candidates`, `hand-build`, or `undecided`), and `rationale` (reasoning for the chosen disposition plus rejection reasons for each non-chosen candidate, across the materially relevant performance, robustness, licensing, and maintenance dimensions; hand-build requires its own explicit justification), plus `absence_search` (where the author looked and what was ruled out) only when `candidates` is empty. An `undecided` disposition also appears as a numbered Open Question with a recommendation — the Open Question complements, never substitutes for, the disposition. When no qualifying surface is in scope, the Proposed Surface carries exactly one explicit, truthful vacuity statement instead.
+
+**Adequacy.** A record is adequate iff it names its surface as a capability the spec actually needs, lists real locatable candidates (or documents an absence search), carries a disposition consistent with its candidates, and gives rationale addressing each materially relevant performance, robustness, licensing, and maintenance dimension — an unaddressed dimension is either judged irrelevant in the record or flagged by review. A measured performance decrease is a valid rejection or hand-build justification when cited with its comparison; other substantiated reasons need no benchmark. No candidate quotas and no prescribed search procedure: candidates are every solution considered; when `candidates` is nonempty but none proved viable, the search that established this (where the author looked, what was ruled out) is recorded in `rationale`, while `absence_search` is reserved for the empty-list case; an incomplete or inaccessible search never establishes absence; an established absence resolves to a justified `hand-build`. A scope is discharged iff every qualifying surface has an adequate record, or the scope carries exactly one vacuity statement and no qualifying surface exists.
+
+**Revisions.** A revision's added or materially changed surfaces carry full records per Trigger, Record, and Adequacy above. Touched, already-implemented, non-materially-changed surfaces carry a distinct sufficient record: the actual disposition (the provider in use, or an existing hand-build kept for a concrete present-day reason or with its original rationale explicitly recorded as unknown), candidates only as actually known, no absence-search demand, and no fabricated history — a touched legacy record's lack of historical candidate or search evidence is not itself a defect. Untouched surfaces are never backfilled. These revision exemptions apply only when the run's or review's supplied context establishes the revision scope (a baseline, a diff, or an explicit supportable change description); otherwise the complete document is held to the full standard, and a revision-scoped vacuity statement names the revision it covers.
+
+**Not drift.** An adequate record or vacuity statement is contract content — not implementation planning to strip, not redundancy to consolidate; a record's fields are not surface elements needing their own scenario coverage, though the recorded capability itself still needs scenario coverage like any other behavior. The recorded disposition binds the implementation it guides: changing it requires a spec revision that updates the record.
+
+Put findings in `reuse_first_findings` for each record defect, naming the qualifying capability or vacuous scope and the specific inadequacy:
+
+- a qualifying surface with no record;
+- a false, missing, or duplicate vacuity statement;
+- named candidates with no disposition — an Open Question does not substitute for the disposition;
+- an `undecided` disposition without its numbered, recommended Open Question;
+- an empty `candidates` list without `absence_search`;
+- a `hand-build` without recorded justification;
+- candidates that are not real and locatable;
+- a `reuse` disposition naming a provider absent from that record's `candidates`;
+- a record for a capability the spec does not need;
+- a missing candidate-specific rejection reason;
+- an unaddressed material rationale dimension — the record must judge it irrelevant or address it;
+- any other failure of the **Adequacy.** predicate, naming the failed clause.
+
+Revision scope: the **Revisions.** exemptions — including the touched-legacy freedom from the empty-`candidates` and absent-history defects — apply only when the supplied review context establishes the revision scope (a baseline, a diff, or an explicit supportable change description); otherwise review the complete document to the full standard, and do not read section-only input as evidence of missing whole-document records. An unrevised spec authored before this check existed is reported honestly: its missing records are real findings, and acting on them is the owner's decision — nothing here forces a retrofit.
+
+The discipline above is shared byte-for-byte with the Spec workflow's Phase 2 scan block — when either copy changes, both change in the same change-set. Provenance-only defects are not duplicated into `surface_findings` or `open_question_findings`; independent coverage and Open-Question defects continue through their own fields.
+
 ### 6. Check redundancy and section placement
 
 Put findings in `redundancy_findings` when the same requirement appears across sections without adding precision.
@@ -112,7 +143,7 @@ Prefer the most specific section:
 - public tools, endpoints, parameters, fields, and return shapes belong in `Proposed Surface`;
 - unresolved decisions belong in `Open Questions`.
 
-Recommend removing redundant copies rather than preserving duplicated text.
+Recommend removing redundant copies rather than preserving duplicated text. Buy/reuse-first scan records are contract content in their Proposed Surface home, not redundant prose — do not flag them under this check.
 
 ### 7. Check ambiguity and testability
 
@@ -154,6 +185,7 @@ input_error
 contract_level_findings
 scenario_findings
 surface_findings
+reuse_first_findings
 redundancy_findings
 ambiguity_findings
 open_question_findings
@@ -169,6 +201,7 @@ input_error: []
 contract_level_findings: []
 scenario_findings: []
 surface_findings: []
+reuse_first_findings: []
 redundancy_findings: []
 ambiguity_findings: []
 open_question_findings: []
@@ -190,3 +223,4 @@ When drafting from a source request rather than reviewing an existing draft:
 3. Make every scenario independently testable with a concrete observable Then outcome.
 4. Make every goal and user-visible surface traceable to at least one scenario.
 5. Put unresolved decisions in Open Questions with recommendations instead of silently choosing implementation details.
+6. When drafting a Proposed Surface, run the buy/reuse-first scan over the scope (§5a) so every qualifying surface carries its record before the surface is treated as drafted; a source request remains valid pre-draft input — records are judged once a draft exists.

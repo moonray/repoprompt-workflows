@@ -4,6 +4,8 @@
 - **Implementation:** `.agents/skills/spec-quality/SKILL.md`
 - **Audited:** 2026-06-25
 - **Method:** each Goal + scenario + Proposed Surface element mapped to its realization in the skill; evidence = skill workflow step / output field.
+- **Delta audited (rpw#38, 2026-12-27):** the skill gains `### 5a. Check buy/reuse-first scan records` (shared discipline block — trigger/record/adequacy/revisions/not-drift — plus defect catalog, revision-scope rule, pre-gate honesty) and the `reuse_first_findings` report field immediately after `surface_findings`; `docs/spec/spec-quality.md` gains Goal 6, scenarios S-001–S-003, the report-field row, and the clean-result precondition. The historical Quality Report row below (8 fields, in order) is superseded by the new nine-field row — not rewritten.
+- **Coverage proof (delta, rpw#38):** audited — Goal 6; S-001–S-003; Quality Report `reuse_first_findings` field. Scenario count 11 → 14. **unreconciled:** [] (delta).
 
 ## Matrix
 
@@ -28,6 +30,11 @@
 | Input: Spec draft or source request (req), Repository context (opt) | Conformed | Inputs section |
 | Surface: Quality Report fields (input_error/contract_level/scenario/surface/redundancy/ambiguity/open_question/verdict) | Conformed | Output format (8 fields, in order) |
 | Surface: verdict rule (ready iff all empty; all findings blocking) | Conformed | step 9 + Output format rules |
+| G6 check buy/reuse-first scan records | Conformed | step 5a (shared discipline block + defect catalog + revision-scope rule + pre-gate honesty) (staged @ rpw#38 T3; commit recorded in the loop progress doc) |
+| S-001 record defects produce specific blocking findings | Conformed | step 5a defect catalog → `reuse_first_findings` + step 9 (all findings blocking) |
+| S-002 adequate records leave the reuse field empty | Conformed | step 5a adequacy + scope-discharge predicates + step 9 (verdict rule unchanged) |
+| S-003 pre-gate specs reported honestly, not retrofitted | Conformed | step 5a pre-gate honesty clause (findings stand; acting is the owner's decision) |
+| Surface: Quality Report fields (nine-field form: input_error/contract_level/scenario/surface/reuse_first/redundancy/ambiguity/open_question/verdict) | Conformed | Output format + Template (`reuse_first_findings` immediately after `surface_findings`, clean value `[]`) — supersedes the historical 8-field row above |
 
 ## Coverage proof
 
