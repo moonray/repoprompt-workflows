@@ -28,6 +28,7 @@ ledger_phase=""
 keep_snapshots=0
 ledger_tmp=""
 commit_head=""
+lock_created=0
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -119,8 +120,10 @@ write_index() {
     fi
     # NB: $(...) strips the row's trailing newline, so the assignment
     # closes on the next line with a literal quoted newline - one row per line.
+    wtie=$(md_escape "$wti")
+    [ -n "$wtie" ] || { printf '%s\n' "could not render ledger item title: $wf" >&2; return 1; }
     rows="$rows$(printf '| [%s](%s) | %s | %s | %s | %s |\n' \
-      "$wid" "$(basename "$wf")" "$wst" "$wty" "$wpr" "$(md_escape "$wti")")
+      "$wid" "$(basename "$wf")" "$wst" "$wty" "$wpr" "$wtie")
 "
   done
   tmp=$(mktemp "$DIR/.README.XXXXXX") || { printf '%s\n' "could not create index temp file" >&2; return 1; }
@@ -153,7 +156,14 @@ cleanup() {
       keep_snapshots=1
       printf '%s\n' "ledger restore failed at exit: pre-mutation snapshots kept at $snap_item and $snap_index - inspect $DIR" >&2
     }
-    _unstage_pair || :
+    _unstage_pair || {
+      _pair_rel
+      post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$item_rel" "$index_rel" 2>/dev/null || echo dirty)
+      if [ -n "$post" ]; then
+        keep_snapshots=1
+        printf '%s\n' "ledger unstaging failed at exit: the pair may remain staged - snapshots kept at $snap_item and $snap_index - inspect $DIR" >&2
+      fi
+    }
   elif [ "$ledger_phase" = committing ]; then
     now_head=$(git -C "$repo_root" rev-parse -q --verify HEAD 2>/dev/null || :)
     if [ "$now_head" = "$commit_head" ]; then
@@ -165,11 +175,16 @@ cleanup() {
           keep_snapshots=1
           printf '%s\n' "ledger restore failed at exit: pre-mutation snapshots kept at $snap_item and $snap_index - inspect $DIR" >&2
         }
-        _unstage_pair || :
+        _unstage_pair || {
+          keep_snapshots=1
+          printf '%s\n' "ledger unstaging failed at exit: the pair may remain staged - snapshots kept at $snap_item and $snap_index - inspect $DIR" >&2
+        }
       fi
     fi
   fi
-  [ -n "$LOCK" ] && rmdir "$LOCK" 2>/dev/null || :
+  # Only a lock this process created is removed: a failed acquisition
+  # attempt must never rmdir the winning mutation's live lock (lock theft).
+  [ "$lock_created" = 1 ] && rmdir "$LOCK" 2>/dev/null || :
   [ "$keep_snapshots" = 1 ] || rm -f "$snap_item" "$snap_index" "$git_err" 2>/dev/null
   rm -f "$ledger_tmp" 2>/dev/null
 }
@@ -177,7 +192,8 @@ cleanup() {
 acquire_lock() {
   ensure_dir
   LOCK="$DIR/.track-work.lock"
-  mkdir "$LOCK" 2>/dev/null || fail "another track-work mutation is in progress: $LOCK"
+  # Traps are installed BEFORE the lock exists: a signal in the window
+  # between mkdir and trap installation would strand the lock dir forever.
   # POSIX signal traps RESUME the script unless they exit - a trap that only
   # cleaned up would leave the mutation running without its lock (#40 review).
   # Exiting here runs the EXIT trap, which reconciles the ledger.
@@ -185,6 +201,8 @@ acquire_lock() {
   trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
+  mkdir "$LOCK" 2>/dev/null || fail "another track-work mutation is in progress: $LOCK"
+  lock_created=1
 }
 
 ledger_clean() {
@@ -289,22 +307,37 @@ ledger_commit() {
     ledger_phase=""
     return 0
   fi
-  # The commit itself is the atomicity point: signals deferred here land
-  # after git returns, and cleanup reconciles against whether HEAD advanced
-  # instead of restoring over a commit git completed.
-  ledger_phase=committing
+  # The commit itself is the atomicity point. The baseline is captured
+  # BEFORE the phase flips, so an interrupt never compares against an unset
+  # baseline, and cleanup reconciles against whether HEAD advanced instead
+  # of restoring over a commit git completed.
   commit_head=$(git -C "$repo_root" rev-parse -q --verify HEAD 2>/dev/null || :)
+  ledger_phase=committing
   if ! git --literal-pathspecs -C "$repo_root" commit -q -m "$1" -- "$item_rel" "$index_rel" 2>"$git_err"; then
     detail=$(tail -n 1 "$git_err" 2>/dev/null)
     [ -n "$detail" ] || detail="git commit exited nonzero without a message"
+    # A nonzero exit does not prove the ref never moved (git can die after
+    # updating HEAD): reconcile before restoring.
+    now_head=$(git -C "$repo_root" rev-parse -q --verify HEAD 2>/dev/null || :)
+    if [ "$now_head" != "$commit_head" ]; then
+      ledger_phase=""
+      fail "ledger commit failed but HEAD advanced - inspect the committed result before retrying: $detail"
+    fi
     ledger_restore
     fail "ledger commit failed: $detail"
   fi
-  # Engine success means a clean ledger - the whole ledger, same scope as
-  # the pre-mutation check: a post-commit hook that dirtied anything under
-  # the issues dir is reported loudly, never silently left behind (#40).
+  # Confinement: the landed commit must carry exactly the item and its
+  # index. A pre-commit hook CAN stage extra paths into a pathspec commit
+  # (verified empirically) - git's mechanics, not ours - so a widened commit
+  # is reported loudly instead of certified as success.
+  cnames=$(git --literal-pathspecs -C "$repo_root" show --no-renames --name-only --format= HEAD)
+  bad=$(printf '%s\n' "$cnames" | grep -v -x -F -e "$item_rel" -e "$index_rel" || true)
+  # Engine success means a clean ledger - the whole ledger, same scope as the
+  # pre-mutation check, minus the engine's own snapshot/error temps.
   post=$(git --literal-pathspecs -C "$repo_root" status --porcelain --untracked-files=all -- "$DIR_REL" 2>/dev/null || echo dirty)
+  post=$(printf '%s\n' "$post" | grep -v 'tw-snap\.\|tw-git\.' || true)
   ledger_phase=""
+  [ -z "$bad" ] || fail "ledger commit includes unexpected paths (hook?): $(printf '%s' "$bad" | tr '\n' ' ')"
   [ -z "$post" ] || fail "ledger not clean after commit: $(printf '%s' "$post" | tr '\n' ' ')"
 }
 

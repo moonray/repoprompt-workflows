@@ -426,14 +426,16 @@ def _map_issue_failure(message):
     The #40 ledger failures carry their own pinned prefixes and are checked
     FIRST: a nested git diagnostic inside them (e.g. a hook printing
     "refusing symlink") must not reclassify a commit failure."""
-    if "ledger dirty" in message:
+    if message.startswith("ledger dirty:"):
         # #40: a raw edit / pre-existing dirt is never swept into the engine's commit.
         raise TwError("conflict", message)
-    if ("ledger commit failed" in message or "ledger restore failed" in message
-            or "ledger not clean after commit" in message):
+    if message.startswith(("ledger commit failed:", "ledger restore failed:",
+                           "ledger not clean after commit:",
+                           "ledger commit includes unexpected paths:")):
         # #40: the both-or-neither commit guarantee failed loudly; the engine
         # has already restored the pre-mutation files (or the commit landed
-        # and the residue is reported, never silently left).
+        # and the residue is reported, never silently left). Prefix matching,
+        # not substring: a hook's nested diagnostics cannot reclassify these.
         raise TwError("blocked", message)
     if "must be a repo-relative path" in message:
         raise UsageError("TW_ISSUES_DIR rejected by the file engine: %s" % message)
@@ -465,7 +467,8 @@ def _run_issue(ident, args, retry_lock=True):
         if r.returncode == 0:
             return r.stdout
         message = r.stderr.strip() or r.stdout.strip()
-        if ("another track-work mutation" in message) and retry_lock and attempt < _LOCK_ATTEMPTS:
+        if (message.startswith("another track-work mutation")
+                and retry_lock and attempt < _LOCK_ATTEMPTS):
             time.sleep(_LOCK_SLEEP)
             continue
         _map_issue_failure(message.splitlines()[-1] if message else "")
@@ -744,7 +747,7 @@ def _effective_issues_dir(ident):
         d = ident["issues_dir"] or ".agents/issues"
     else:
         d = ".agents/issues"
-    return "/".join(seg for seg in d.split("/") if seg not in ("", "."))
+    return "/".join(seg for seg in d.split("/") if seg not in ("", ".")) or "."
 
 
 def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
@@ -765,10 +768,11 @@ def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
     rc, out = _git(["log", *grep, "--format=%H%x1f%B%x1e"], cwd=root)
     if rc != 0:
         return None
-    ledger = (issues_dir or ".agents/issues").strip("/")
-    # A repo-root ledger (degenerate ".") contains every path: excluding all
-    # of them makes close refuse without exempt labels - loud, never permissive.
-    ledger = "" if ledger == "." else ledger + "/"
+    ledger = (issues_dir if issues_dir else ".agents/issues").strip("/")
+    # A repo-root ledger ("." - canonical, never conflated with unspecified)
+    # contains every path: excluding all of them makes close refuse without
+    # exempt labels - loud, never permissive.
+    ledger = "" if ledger in (".", "") else ledger + "/"
     rx = re.compile(r"(?<![0-9])%s-0*%s(?![0-9])" % (re.escape(base), num))
     for record in out.split("\x1e"):
         if not record.strip():
@@ -781,13 +785,16 @@ def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
         # brought in, so a ledger-only merge cannot pass as an empty anchor.
         # --no-renames: a rename INTO the ledger must list the non-ledger
         # source path too, or a genuinely mixed commit would read as
-        # ledger-only and lose its evidence value.
-        lrc, names = _git(["show", "-z", "--name-only", "--format=",
-                           "--no-renames", "--diff-merges=first-parent",
-                           sha.strip()], cwd=root)
-        if lrc != 0:
+        # ledger-only and lose its evidence value. Names are consumed RAW
+        # from NUL-delimited output - no whole-output strip, which could eat
+        # significant leading whitespace of the first filename.
+        r = subprocess.run(["git", "show", "-z", "--name-only", "--format=",
+                            "--no-renames", "--diff-merges=first-parent",
+                            sha.strip()], capture_output=True, text=True,
+                           cwd=root)
+        if r.returncode != 0:
             continue
-        changed = [n for n in names.split("\0") if n]
+        changed = [n for n in r.stdout.split("\0") if n]
         if changed and all(n.startswith(ledger) for n in changed):
             continue                      # ledger-only housekeeping, not landed work
         return sha.strip()

@@ -928,6 +928,24 @@ class TestFileLedgerCommit(FileBackendFixture):
             capture_output=True, text=True, check=True).stdout
         self.assertEqual(ledger, "")                     # the ledger itself is clean
 
+    def test_hook_widened_commit_is_refused_loudly(self):
+        # Empirically verified (round 4): a pre-commit hook CAN stage extra
+        # paths into a pathspec commit. The engine must refuse to certify a
+        # widened commit instead of reporting success over it.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        with open(os.path.join(root, "decoy.txt"), "w") as f:
+            f.write("hook payload\n")
+        hook = os.path.join(root, ".git", "hooks", "pre-commit")
+        with open(hook, "w") as f:
+            f.write("#!/bin/sh\ngit add decoy.txt\nexit 0\n")
+        os.chmod(hook, 0o755)
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(env["error"]["code"], "blocked")
+        self.assertIn("unexpected paths", env["error"]["message"])
+        self.assertIn("decoy.txt", env["error"]["message"])
+
     def test_engine_ledger_commits_are_not_landed_evidence(self):
         # Regression guard for the #40 fix: the engine's own ledger commits
         # reference the item but must not self-satisfy close's evidence gate;

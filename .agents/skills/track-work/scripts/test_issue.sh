@@ -98,7 +98,9 @@ until [ -f "$TMP/hook-entered" ]; do
   sleep 0.05
 done
 kill -TERM "$spid"
-wait "$spid" 2>/dev/null || :
+wrc=0
+wait "$spid" 2>/dev/null || wrc=$?
+[ "$wrc" -eq 143 ] || { echo "engine did not terminate on TERM (rc=$wrc)" >&2; exit 1; }
 [ -z "$(git status --porcelain -- .agents/issues)" ] || { echo "ledger dirty after mid-commit signal" >&2; exit 1; }
 grep -q '^status: in-progress' .agents/issues/ISSUE-001.md || { echo "committed flip lost to signal rollback" >&2; exit 1; }
 rm -f .git/hooks/pre-commit
