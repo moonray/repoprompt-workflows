@@ -57,6 +57,7 @@ Every change is the smallest, most direct, most reusable one that satisfies the 
 
 - Smallest sufficient change: implement only what the spec scenarios require; no speculative features, flags, parameters, abstractions, or "might-need-it-later" surface. A change that adds files, dependencies, or concepts must justify the addition.
 - Reuse before create: use existing helpers, utilities, skills, and patterns before introducing new ones; a new artifact must clear the reuse/distinctness bar.
+- One behavior, one code path: route same-state-change entry points through one shared routine owning every required effect; entry-point-keyed choices that skip any, wherever made, silently fork the behavior; delete them, never update each.
 - Net complexity down: prefer deleting or restructuring over adding; a change that leaves the codebase messier is not done (the Deep Review thermo-nuclear lens enforces this on review).
 - Economy of context and tokens: prefer the cheapest faithful tool and layer; keep skill descriptions tight (see the skill-budget note in `.agents/skills/README.md`); don't burn context where a narrower read or smaller artifact suffices.
 
