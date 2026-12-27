@@ -158,6 +158,27 @@ All preferred selections named by the final verdicts carry issued attempts with 
 
 **Record published:** `.agents/skills/model-routing/references/evaluation-log.md` — `## Evaluation 2026-12-27` (anchor `#evaluation-2026-12-27`), the log's first section, complete D3 structure (run identity / candidate inventory / sources / role comparisons / role verdicts / dispatch verification / backend defaults / RPCE dispositions / publication outcome). Validation observed: heading matches exactly once; anchor resolves; both governed keys named; every citation resolves section-local (S1–S23, R1–R4); SKILL.md still byte-identical to c5bc2cd. Backend dispositions: all four labels kept (GLM 5.3 family; generation status + correction prerequisites recorded). Settings dispositions: both keys kept (observed == desired executable value; alias interim + swap-forward condition recorded). **This commit is the publication boundary.**
 
+## T4 — atomic skill + standing spec + matrix (2026-12-27)
+
+**Controlled walkthroughs (synthetic inputs, clearly labeled — never entered into the evaluation log), recorded BEFORE the matrix cites them.** Decision rules under test: the staged skill procedure (extended per D7), the D4/D5/D6 decision tables, and the standing spec's fresh scenarios.
+
+| # | Branch | Expected observable result | Outcome |
+|---|---|---|---|
+| W1 | All roles retain | Three refreshed rationales citing the record; selections unchanged; date advanced | Pass — also the live run's actual shape |
+| W2 | Challenger wins a role | Changed preferred model/effort; rationale cites the evidence section | Pass — staged procedure step 8 + S-013 semantics |
+| W3 | Mixed conclusive/inconclusive | Inconclusive row byte-identical; global date preserved | Pass — step 6 conditional-advance rule |
+| W4 | All roles inconclusive | Rows and date preserved; missing evidence + completion conditions reported | Pass — S-015 + the report's gap obligations |
+| W5 | Context changes family | Review reconsidered as a constrained pair; no same-family published pair | Pass — step 6 pair rule + cross-family invariant |
+| W6 | Favored candidate carries adverse latency | Explicit disposition in its rationale | Pass — S-012; the live run also dispositioned GLM/Sonnet/Fable signals |
+| W7 | Stable id rejected, alias resolved | Preferred row retained; verified interim wiring + swap-forward condition recorded | Pass — also the live run's actual branch (receipts 2+4) |
+| W8 | Stable id rejected, no interim resolved | Gap reported; no wiring change proposed | Pass — S-017 no-resolvable branch |
+| W9 | Claude quota/credits failure | `verification unavailable`; available lanes continue; never counted as rejection or resolution | Pass — also the live run's Fable@high outcome (receipt 6) |
+| W10 | One proposed roster member unverified | Entire proposal withheld; explicit keep with reason | Pass — S-019 + the D6 unverified-member rule |
+| W11 | Backend family outside hook coverage | Live-listed default still inspected and dispositioned | Pass — also live (all four GLM-family labels, S-018) |
+| W12 | Second run the same date | New ordinal anchor; prior section unchanged | Pass — D3 anchor convention + pre-append byte-identity check |
+
+Method: each unexercised branch was traced through the staged procedure text and the fresh standing-spec wording to the observable result it must produce; branches the live run itself exercised are marked "also live". No synthetic input was written to the evaluation log. The matrix's delta audit cites these outcomes as controlled evidence where no live branch fired.
+
 ## Review and escape ledger
 
 (empty)

@@ -22,8 +22,8 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 - Silently mutating user-owned runtime settings; `app_settings` changes are proposed, and the user applies them.
 
 ## Constraints
-- A table entry must name a model verifiably present in the runtime roster at publication time.
-- The skill is workspace-portable: no repo-specific paths, and no live setting values baked in (they go stale).
+- A table entry must name a model verifiable by actual dispatch resolution at the exact model-and-effort id at publication time — settings-write acceptance and options-list visibility are not verification. A preferred selection confirmed not dispatch-resolvable is an explicitly recorded gap, not a silent swap: the row still names the preferred selection, dispatch-verified interim wiring carries the executable load, and a swap-forward condition is recorded (S-017).
+- The skill is workspace-portable: no repo-specific paths, and no live setting values baked in (they go stale). Dated observed settings values belong in the evaluation record (the reference file the re-evaluation procedure pins), not in reusable routing guidance.
 - Roles are the stable interface; model identities are data that re-evaluation may replace.
 
 ## Scenarios
@@ -40,7 +40,7 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 
 ### S-002b: Lane count matches consultation shape (lane economy)
 - **Given** an agent about to consult the oracle, with the role picked per S-002/S-003/S-004
-- **When** it chooses whether to pass a `model` override (one lane) or consult the full oracle group (no override)
+- **When** it chooses whether to pass a `model` override (lead-lane override) or consult the full oracle group (no override)
 - **Then** routine single-opinion work (review passes, hook-nudged standard reviews, spec cross-checks, readiness/clarity verdicts) passes the Review & Refine model as the lead-lane override, while consultations whose value is independent disagreement (contested P0s, tie-breaks, escalation cross-checks, deep-review lanes) use the full group — a full-group fanout is never the unthinking default
 
 ### S-003: Generation consultations route to Context & Discovery
@@ -56,12 +56,12 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 ### S-005: Re-evaluation refreshes the table in place
 - **Given** any trigger has fired (new major model release, roster change, pricing change, observed drift, or as-of date more than a quarter old when routing is next applied)
 - **When** re-evaluation runs
-- **Then** the table is rebuilt from roster, pricing (including cached-input), and benchmark evidence gathered fresh — cited, or labeled unverified — the as-of date is bumped, every artifact quoting the block is updated in the same change, and runtime-setting changes are proposed to the user rather than applied
+- **Then** the table is rebuilt from roster, pricing (including cached-input), and benchmark evidence gathered fresh — cited, or labeled unverified — each conclusive row is updated with a rationale citing the recorded evidence, the as-of date advances only when every role's verdict is conclusive (an inconclusive role leaves its row untouched and blocks the advance), every artifact quoting the block is updated in the same change, and runtime-setting changes are proposed to the user rather than applied
 
 ### S-006: Unavailable model is a defect
 - **Given** the table names a model
 - **When** it is absent from the runtime roster
-- **Then** routing does not silently skip it: the mismatch is reported and re-evaluation is triggered
+- **Then** routing does not silently skip it: the mismatch is reported and re-evaluation is triggered — with the disclosed exception that a preferred selection carrying a reported resolution gap (S-017) is an explicit, recorded state, never a silent fallback
 
 ### S-007: Canonical report block
 - **Given** a (re-)evaluation completes
@@ -78,16 +78,66 @@ Oracle consultations during spec, plan, and review work choose models ad hoc: ca
 - **When** the task is narrow read-only analysis (probe, self-contained investigation, prose/report deliverable) or implementation work (including code edits)
 - **Then** the narrow read-only analysis dispatches under a cheap-tier role label (`explore`, `design`) and the implementation work under a full-tier label (`engineer`, `pair`), letting each label's default model follow; a compound `model_id` is pinned only when the tier default is wrong for the task, with the reason recorded in the dispatch prompt or work record
 
+### S-010: Candidate inventory and invariant-based exclusions are recorded per run
+- **Given** a re-evaluation run (a trigger has fired)
+- **When** the candidate set is assembled
+- **Then** every consultation role's list includes its incumbents (alternatives and effort ranges preserved), the triggering release when one fired, every model carrying an unresolved observation in the current table, and any fresh challenger with a recorded inclusion reason; a pairing is excluded only by an invariant that forbids it, each exclusion is recorded with that invariant, and excluded pairings stay in the inventory
+
+### S-011: The evidence record is pinned, uniquely anchored, and complete
+- **Given** a re-evaluation run completes
+- **When** its record is written to the home the skill's procedure pins (`references/evaluation-log.md`, append-only)
+- **Then** one uniquely anchored dated section exists — prior content verified unchanged before appending — covering every consultation role and, per role × candidate: input, output, and cached-input pricing each with currency, units, tier, and a source fetched this run; a latency signal labeled by provenance (measured, operator-reported, published); and a capability verdict against the role's demands; every unverifiable value is labeled unverified
+
+### S-012: Recorded adverse latency signals receive an explicit disposition
+- **Given** the record carries a latency signal adverse to a candidate a role's verdict favors
+- **When** the verdict is decided
+- **Then** that signal receives an explicit disposition in the verdict's rationale — outweighed by other evidence, decision-changing, or insufficiently supported to weigh; silence about a recorded adverse signal is a defect
+
+### S-013: A replace verdict rewrites the row and cites the record
+- **Given** the evidence shows a challenger better serves a role under that role's invariant
+- **When** the verdict lands
+- **Then** the row names the new model and/or effort as the preferred selection with a rationale citing the evidence section, and the replace verdict is recorded there
+
+### S-014: A retain verdict records and cites the justifying comparison
+- **Given** the evidence shows the incumbent still holds under the role's invariant
+- **When** the verdict lands
+- **Then** the row is retained with its rationale updated to cite the comparison that justified retention, and the retain verdict is recorded — a retained pick is distinguishable from an unexamined one
+
+### S-015: An inconclusive verdict preserves the row and blocks the date bump
+- **Given** a role's evidence cannot justify either replace or retain
+- **When** the verdict lands
+- **Then** an inconclusive verdict is recorded with the missing evidence and what would complete it, the row is left byte-identical, the global as-of date does not advance while any role is inconclusive, and the gap is surfaced in the report
+
+### S-016: Verification is by exact-id dispatch, with recorded outcomes
+- **Given** a verdict names a model as a role's preferred selection (including named alternatives and each offered effort of a retained range)
+- **When** roster verification runs
+- **Then** it is an actual dispatch attempt at the exact model-and-effort id, with the attempted id, date, attributable lane, and outcome recorded (resolved / confirmed rejection / verification unavailable / not attempted); settings-write acceptance and options-list visibility are not verification, and only a resolved outcome supports that id's appearance in a settings proposal
+
+### S-017: Preferred selections and executable wiring stay distinguishable
+- **Given** a role's preferred selection is confirmed not dispatch-resolvable while an interim id resolves
+- **When** the run records the gap
+- **Then** the canonical row still names the preferred selection, proposals carry only dispatch-resolved interim wiring with the swap-forward condition recorded (the stable id served **and** resolved through actual dispatch — an options-list appearance alone is a reason to retry, not evidence); when no resolvable interim id exists, no wiring change is proposed and the gap alone is recorded; verification unavailability on unchanged existing wiring yields an explicit keep
+
+### S-018: Backend role-label defaults are inspected live on every run
+- **Given** a re-evaluation run
+- **When** backend defaults are checked
+- **Then** every role label's live default is read from the runtime's agent listing — families the roster-reminder hook does not monitor included — and each carries a reasoned keep or a proposed correction with supersession evidence; stale defaults are surfaced, never silently re-pointed
+
+### S-019: Both governed settings keys receive complete propose-only dispositions
+- **Given** a re-evaluation run
+- **When** the run reports its settings dispositions
+- **Then** each governed key (`models.planning_model`, `models.additional_oracle_models`) has its current value observed this run and carries either a proposed complete exact value — every member id dispatch-verified, order and effort qualifiers preserved — or an explicit keep with reason; all surfaced to the user, never applied
+
 ## Proposed Surface
 
 ### Recommendation table
 | Field | Description |
 |---|---|
 | Role | One of Context & Discovery, Review & Refine, Escalation. |
-| Model | Model identity as verifiable in the runtime roster. |
+| Model | Preferred model identity — the row names the preferred selection; executable settings ids are dispatch-verified separately (S-016/S-017; current wiring state lives in the latest evaluation record). |
 | Effort | Effort/reasoning level offered for that model. |
 | Rationale | One-line why (economics, cross-family, capability). |
-| As-of date | Publication date of the current picks. |
+| As-of date | The last date on which all three roles were conclusive — advanced only when no role is inconclusive; individual conclusive rows may carry newer cited evidence. |
 
 ### Re-evaluation triggers
 New major model release or roster change; pricing change (especially cached-input); observed quality or cost drift; as-of date more than a quarter old when routing is next applied.
@@ -97,6 +147,18 @@ The three-role block (role: model (effort) — rationale) produced on every (re-
 
 ### Backend session role tiers
 Tier rule for delegated child sessions: cheap tier (`explore`, `design`) for narrow read-only analysis; full tier (`engineer`, `pair`) for implementation work including code edits. Tiers reflect current default config — confirm via `agent_manage` `list_agents`. The roster-reminder hook compares `gpt-*` and `claude-*` ids only, so role-default drift in other families (e.g. GLM) needs manual `list_agents` re-verification.
+
+### Evidence record (per re-evaluation run)
+The append-only, uniquely anchored dated section at the home the skill's procedure pins (S-011): role × candidate pricing (input, output, cached-input — each with currency, units, tier, and a source fetched this run), latency signals by provenance, capability verdicts, per-role verdicts with explicit adverse-signal dispositions (S-012), dispatch receipts (S-016), backend-default dispositions (S-018), and settings dispositions (S-019).
+
+### Verdict shapes
+Each role's run outcome is exactly one of replace / retain / inconclusive (S-013–S-015), recorded with rationale tied to the evidence and the role's invariant; retain requires a cited comparison, and inconclusive preserves the row byte-identically while blocking the as-of advance.
+
+### Dispatch verification and executable wiring
+Preferred selections verify by actual dispatch at the exact id and effort (S-016); preferred and executable stay distinguishable, with dispatch-verified interim wiring and swap-forward conditions on gaps (S-017).
+
+### Buy/reuse-first vacuity (revision-scoped)
+This revision changes authoring text and document metadata only — no commodity I/O or algorithmic implementation is introduced; re-evaluation evidence gathering uses existing fetch/search/browser tooling and real dispatches.
 
 ## Open Questions
 1. Should re-evaluation auto-apply runtime-setting changes when the user has pre-approved the exact keys? Recommendation: no — keep propose-only; settings are user-owned and a proposal diff is cheap to apply.
