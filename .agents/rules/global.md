@@ -143,3 +143,5 @@ Whenever asking the user to make a decision:
 - Present independent decisions separately.
 
 Do not bury or merely imply a decision request in surrounding narrative. Use this format in structured user prompts and plain text alike.
+
+Corollary — continuation is not a decision request: when unreserved steps naturally extend sanctioned effort within scope, have an obvious default shape, and no irreversible or externally-visible consequence, execute; report action, outcome, and blockers; never re-ask. Reserve decision requests for genuine forks: materially different options and consequences, missing operator-only information, or actions another rule gates or reserves. This grants no authority, removes no gate; standing authorizations still apply. "Say the word" closings over such work are the anti-pattern — if only such work remains, do it; reserved-work offers are legitimate. Otherwise-unauthorized work: ask or report unstarted.
