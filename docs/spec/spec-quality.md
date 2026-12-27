@@ -17,6 +17,7 @@ Spec-writing guidance currently lives inside the Spec workflow, so other agents 
 3. Ensure scenarios are declarative, observable, independent, and traceable to goals and user-visible surfaces.
 4. Ensure Proposed Surface content is precise enough for tests or implementation planning without duplicating other sections.
 5. Identify redundancy, gaps, ambiguity, placeholders, and unresolved decisions before a spec is treated as ready.
+6. Check buy/reuse-first scan records on every spec reviewed or drafted — each nontrivial I/O or algorithmic surface in scope carries an adequate record naming candidates and a justified disposition, or the scope carries one truthful vacuity statement — reported through a dedicated findings field.
 
 ## Non-Goals
 
@@ -80,7 +81,7 @@ Spec-writing guidance currently lives inside the Spec workflow, so other agents 
 - **Then** it prefers wording grounded in those existing surfaces and reports invented names or conventions that are unsupported by the repo context
 
 ### Scenario: No issues produces a clean result
-- **Given** a spec draft is contract-level, scenario-driven, non-redundant, complete, and unambiguous
+- **Given** a spec draft is contract-level, scenario-driven, non-redundant, complete, and unambiguous, and every qualifying surface in scope carries an adequate buy/reuse-first record or the scope carries one true vacuity statement
 - **When** the skill reviews the draft
 - **Then** it reports that no blocking spec-quality issues were found
 
@@ -89,7 +90,24 @@ Spec-writing guidance currently lives inside the Spec workflow, so other agents 
 - **When** the skill evaluates the input
 - **Then** it reports that a readable spec draft or source request is required and does not return a `ready` verdict
 
+### Scenario S-001: Record defects produce specific blocking findings
+- **Given** a spec draft with a record defect — a qualifying surface with no record, a false, missing, or duplicate vacuity statement, named candidates with no disposition, an undecided record without its Open Question, an empty candidate list without its absence search, an unjustified hand-build, an unlocatable candidate, a reuse disposition naming a provider absent from its candidates, or another failure of the adequacy predicate
+- **When** the skill reviews the draft
+- **Then** it reports each defect in `reuse_first_findings`, naming the capability or vacuous scope and the specific inadequacy, and the verdict is `needs_revision`
+
+### Scenario S-002: Adequate records leave the reuse field empty
+- **Given** a spec draft whose every qualifying surface carries an adequate record, or whose scope carries one true vacuity statement
+- **When** the skill reviews the draft
+- **Then** `reuse_first_findings` is empty and the verdict rule is unchanged — `ready` still requires only `input_error` and every other findings field empty
+
+### Scenario S-003: Pre-gate specs are reported honestly, not retrofitted
+- **Given** an unrevised spec authored before the scan existed, whose in-scope surfaces carry no records, submitted for review
+- **When** the skill reviews it
+- **Then** the review reports the missing records in `reuse_first_findings` as honest findings, and nothing in the skill forces remediation — acting on the findings is the owner's decision
+
 ## Proposed Surface
+
+No nontrivial I/O or algorithmic surface is in scope for this revision (the buy/reuse-first scan gate, rpw#38): its changes are a new check step, a report field, and document metadata — stated here per the skill's own §5a rule.
 
 ### Skill Invocation
 
@@ -106,6 +124,7 @@ Spec-writing guidance currently lives inside the Spec workflow, so other agents 
 | `contract_level_findings` | Items that drift into implementation planning or lack what/why framing. |
 | `scenario_findings` | Scenarios that are not declarative, observable, independent, or mapped to goals. |
 | `surface_findings` | Proposed Surface elements missing scenario coverage or using unsupported names. |
+| `reuse_first_findings` | Buy/reuse-first record defects per the adequacy predicate: a qualifying surface with no record; a false, missing, or duplicate vacuity statement; named candidates with no disposition — an Open Question does not substitute; an empty-candidates record without its absence search; a hand-build without recorded justification; candidates that are not real and locatable. Blocking like every findings field — `ready` requires this field empty along with `input_error` and all others. |
 | `redundancy_findings` | Requirements repeated across sections or represented in the wrong section. |
 | `ambiguity_findings` | Vague outcomes, undefined terms, implicit ordering, missing defaults, or placeholders. |
 | `open_question_findings` | Unresolved decisions that must become Open Questions with recommendations. |
