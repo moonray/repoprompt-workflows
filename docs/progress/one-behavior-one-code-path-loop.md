@@ -4,8 +4,8 @@
 
 - **Lineage:** rpw-34 (issue moonray/repoprompt-workflows#34)
 - **Epoch:** 1 (maintenance_outcome=committed_complete, predecessor_handoff=none)
-- **State:** `initialization_complete`
-- **Pipeline phase:** phase-4-task-loops (readiness PASS — deterministic + oracle; T1 next)
+- **State:** live (epoch 1 in run; terminal disposition recorded at closeout)
+- **Pipeline phase:** phase-6-closeout (T1–T3 complete; final review done; T4 conformance next)
 - **Invocation mode:** orchestrated (escalation principal = orchestrator/Backlog; terminal blocked/handoff reports returned to orchestrator, never end-user asks)
 - **Worktree/branch:** repoprompt-workflows root checkout at `/Users/bala/Sites/repoprompt-workflows`, branch `backlog/34-one-behavior-one-code-path` (route note: NOT worktree-bound; no branch switching, no worktree creation, keryxsolutions primary root untouched)
 - **base_sha:** `bff00d4ac068b389429f9176f78ff77ac0cf93ac` (merge-base with main, observed)
@@ -35,9 +35,9 @@
 
 | Task | Source | Files | Owner | Status | Evidence |
 |---|---|---|---|---|---|
-| T1 | Plan T1 | reads spec/plan/rule/workflows/installer; creates `docs/progress/backlog-34-loop.md` | loop | pending | — |
-| T2 | Plan T2 | `.agents/rules/global.md` (+ conditional copies) | loop | pending | — |
-| T3 | Plan T3 | `docs/progress/backlog-34-loop.md` (read-only installer/home inspection) | loop | pending | — |
+| T1 | Plan T1 | reads spec/plan/rule/workflows/installer; creates `docs/progress/backlog-34-loop.md` | loop | **done** | C2a=`478777e`; identity probes all green (HEAD 737ade8 clean desc of 2a81df8; blobs match tuple; merge-base main=bff00d4; rule byte-identical to base; counts 32/23/29/34; submodule materialized); fresh search recorded verbatim (10 queries, all exit 0, hits dispositioned; workflows exit 1 = zero inlines); installer ownership verified (install.sh:456/479/522/603/606/609) |
+| T2 | Plan T2 | `.agents/rules/global.md` (+ conditional copies: none found) | loop | **done** | C1=`55d34cb`; candidate validated pre-insertion (34 words, 0 em-dashes, phrases present); structural all green (numstat 1 0, neighbors 59/60/61, wc 34, label ×1, byte-restore cmp rc=0 29030=29030); semantic 8-case table PASS; recheck zero new normative hits; no conditional copies existed |
+| T3 | Plan T3 | `docs/progress/backlog-34-loop.md` (read-only installer/home inspection) | loop | **done** | C2b=`55871d2`; C1 contents verified (global.md only, 1 insertion); planned→final promotion `updated .agents/rules/global.md:60`; change-set home-free; homes pending (D5 default); symlinks resolve to this checkout (source visibility, not regeneration) |
 | T4 | Plan T4 | matrix, spec status, `docs/spec/README.md` row, final record | loop | pending | — |
 
 **Mode decision (per task):** all four Implement mode — no covering implementation exists at epoch start (global.md is byte-identical to base bff00d4; verified in init). T2's "red" = the plan's structural probes failing on the pre-edit file (label count 0, numstat 0 0), "green" = passing post-edit; T1/T3/T4 are record-producing tasks validated by their own plan probes.
@@ -46,7 +46,19 @@
 
 ## Review and escape ledger
 
-(empty)
+### Final diff review (2026-12-27, oracle group `D0CE334D`, 3/3 lanes: opus×2 + astra; last lineage ordinary verdict — budget 2/2 consumed)
+
+Unanimous value-conformance: landed line conforms on every surface element (Position, Shape, Obligation, Defect, Remedy, Boundary, Entry-point terms). Zero P0. Findings (all record-text corrections, none against the rule line):
+
+| # | Stable signature | Sev | Disposition |
+|---|---|---|---|
+| R1 | P1/P2\|docs/progress/backlog-34-loop.md\|post-edit recheck lacks per-query rg exits\|S-010/T2 (lane 3 rated P1, lanes 1–2 P2 — same signature, deduped; treated as blocking-until-fixed) | P1(max) | **fixed** — retention limit recorded in the record; fresh invocation-bound post-landing closeout recheck added (per-query exits + per-file counts at HEAD 55871d2, workflows exit 1) |
+| R2 | P2\|docs/progress/backlog-34-loop.md\|S-007 sweep evidence misattributes 'ui' substring to 'routine'\|S-007/T2 (all 3 lanes) | P2 | **fixed** — actual word re-verified mechanically (`grep -o -E '[a-z]*ui[a-z]*'` → `required`); record corrected |
+| R3 | P2\|docs/progress/backlog-34-loop.md\|contract identity retains pending landing SHA\|T3 (all 3 lanes) | P2 | **fixed** — field set to `55d34cbce6d5b0cfdec2be333c2f64582ffcfae9` |
+| R4 | P2\|docs/progress/backlog-34-loop.md\|machine-local absolute path in public record\|S-011/T3 (all 3 lanes) | P2 | **fixed** — replaced with "this checkout's .agents/rules/global.md"; liveness wording corrected to "since the working-tree save (before C1)" |
+| R5 | P2\|docs/progress/one-behavior-one-code-path-loop.md\|coordination ledger stale, still pre-T1\|T1–T3 (lanes 1–2) | P2 | **fixed** — this update (separate commit, keeping C3 to its four files) |
+
+**Closure evidence discipline:** lineage oracle budget exhausted (2/2 verdicts orchestrated ceiling) — findings closed on reviewer-prescribed corrections + mechanical revalidation (grep verifying each offending quote no longer resolves / field matches git), not self-authored semantic review; same honestly-recorded pattern as backlog-25-loop.md:183. No repeated signatures; no escape hatches invoked.
 
 ## Readiness (Phase 2)
 
@@ -94,7 +106,8 @@ Reconciliation inventory (all items dispositioned; none rejected/unresolved):
 - 2026-12-27 epoch-1 init: `git status --porcelain=v1` → empty; HEAD=c760699 on backlog/34-one-behavior-one-code-path; merge-base(main)=bff00d4; spec/plan blob verification passed.
 - 2026-12-27 phase-2: spec+plan read in full; deterministic gate PASS; maps persisted above.
 - 2026-12-27 phase-2/3: oracle readiness verdict implementable (group 2898E805, 3/3 lanes); delegation ledger finalized (writer dispatch unavailable in toolset — routing decision recorded above); BASE_REF resolved to main.
-- **Resume instruction (as of this entry):** commit this coordination doc alone (C0, operational artifact); then T1 — plan step-1 identity probes, submodule status, fresh search (verbatim record), installer read, create `docs/progress/backlog-34-loop.md` D3 §1–3, commit C2a. Tuple rpw-34/spec=903516b/plan=83f5376/cc=c760699.
+- 2026-12-27 T1: probes green; search recorded; C2a=478777e. T2: C1=55d34cb (see ledger). T3: C2b=55871d2. Final review: group D0CE334D (see review ledger) — 5 record findings fixed with mechanical revalidation; rule line conforms on all elements.
+- **Resume instruction (as of this entry):** T4 — write conformance matrix `docs/spec/one-behavior-one-code-path.conformance.md`; D6 status flips (spec frontmatter + README #34 row) with byte-proof; final record §6/§7 into backlog-34-loop.md; stage exactly the four closeout files; commit C3; then closeout report. Tuple rpw-34/spec=903516b/plan=83f5376/cc=c760699.
 
 ## Context exception log
 
