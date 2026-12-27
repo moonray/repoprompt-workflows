@@ -49,9 +49,9 @@ Repo constraints (AGENTS.md, applicable): content repo — no build/test suite; 
 
 | Task | Source | Files | Owner | Status | Evidence |
 |---|---|---|---|---|---|
-| T1 identity/isolation/inventory baseline | plan §T1 | docs/progress/model-routing-reeval-loop.md | orchestrator | done — ledger committed (SHA recorded at T2) | §T1 below: identity match, isolation resolved, seams dispositioned, readiness implementable |
-| T2 live observation + fresh cited evidence | plan §T2 | progress doc (+ invocation-local scratch) | orchestrator + explore children | pending T1 | — |
-| T3 verdicts, dispatch verification, record publication | plan §T3 | .agents/skills/model-routing/references/evaluation-log.md (new), progress doc | orchestrator (attempts ride real consultations) | pending T2 | — |
+| T1 identity/isolation/inventory baseline | plan §T1 | docs/progress/model-routing-reeval-loop.md | orchestrator | done — commit e3f45d0fdebd55b5a3ddb9e434112d6b54553402 | §T1: identity match, isolation resolved, seams dispositioned, readiness implementable |
+| T2 live observation + fresh cited evidence | plan §T2 | progress doc (+ invocation-local scratch) | orchestrator + explore children | done — evidence frozen below (§T2); no table edit | 3 probes (1 infra-death + recovery), 7 own fetches + 2 spot-verifications, live settings/backend/catalog reads |
+| T3 verdicts, dispatch verification, record publication | plan §T3 | .agents/skills/model-routing/references/evaluation-log.md (new), progress doc | orchestrator (attempts ride real consultations) | pending | — |
 | T4 atomic skill + standing spec + matrix | plan §T4 | SKILL.md, docs/spec/model-routing.md, docs/spec/model-routing.conformance.md, progress doc | orchestrator | pending T3 | — |
 | T5 coordinated validation + review + report | plan §T5 | progress doc | orchestrator + oracle (Review & Refine consult, degraded route allowed) | pending T4 | — |
 | T6 issue conformance matrix + conditional promotion | plan §T6 | docs/spec/model-routing-reeval.conformance.md (new), spec frontmatter, docs/spec/README.md row, progress doc | orchestrator | pending T5 | — |
@@ -106,6 +106,43 @@ Quota observation (evidence): the brief said the claude/opus lane was quota-limi
 
 Pending attempts (T3, re-derived from final verdicts + observed roster): `claude_code__claude-opus-5-6:medium` (stable id; catalog rejection expected — options list still lacked it at planning time), Astra @ low, Fable 5.2 @ high, any proposed-roster member not exercised above.
 
+## T2 — live observations and fresh cited evidence (2026-12-27)
+
+**Live runtime reads (observed this run):**
+- `models.planning_model` = `"codex_custom_gpt-6.2-sol-high"` (app_settings get; unmasked).
+- `models.additional_oracle_models` = `["claude_code__opus:medium", "codex_custom_gpt-6.3-astra-medium"]` — app_settings summary masks arrays (`[2 items]`); the complete ordered value was obtained via the runtime's configured-roster read (rpce-cli `oracle_utils models`, window 1): Oracle 2 = `claude_code__opus:medium`, Oracle 3 = `codex_custom_gpt-6.3-astra-medium`, both reported available. Read-path note recorded honestly: the sanctioned app_settings surface masks array values; the roster read is the authoritative unmasked view.
+- Catalog/options (generated 2026-12-27T08:29Z, source ai_model_catalog): Anthropic stable ids end at claude-sonnet-5-5 / claude-opus-5-5 — **no 5.6 ids served** → the swap-forward condition for `claude_code__claude-opus-5-6:medium` is UNMET. `claude-fable-5-2` IS served (stable id present).
+- Catalog layers: fresh claude-code surface cache (`~/.claude/cache/model-catalog/*-cc.json`, 2026-12-27 01:57) carries `claude-opus-5-6` + `claude-sonnet-5-6` with effort menus and the `opus`/`fable` aliases; the published layer (`published-*.json`, base64 doc, unchanged since 2026-12-09) lacks all 5.6 ids; `codex_custom_*` and glmzai ids are custom raw ids outside the published doc.
+- Backend role labels (agent_manage list_agents roles_only=true, live): `explore` → CC Zai glm-5.3-flash (Haiku High); `design` → CC Zai glm-5.3-flash (Haiku Max); `engineer` → CC Zai glm-5.3[1m] (Opus Max); `pair` → CC Zai glm-5.3[1m] (Opus Max). All four on the GLM family — the roster-reminder hook's unmonitored blind spot (S-009 compensation applies). Generation status: GLM 5.4 flagship exists (API live, pricing identical to 5.3; no 5.4-flash tier exists) — keep/correct dispositions finalized at T3.
+
+**External evidence — pricing (provider-published, all fetched 2026-12-27, USD per MTok):**
+
+| Model | Input | Output | Cached-input | Cache-write (5m) | Tier/band | Source |
+|---|---|---|---|---|---|---|
+| claude-sonnet-5-6 | $2 | $10 | $0.10 (0.05×) | $2.50 | 1M ctx @ standard; batch −50% | S1/S2/S3 |
+| claude-opus-5-6 | $4 | $20 | $0.20 (0.05×) | $5 | 1M ctx @ standard; batch $2/$10; fast mode $8/$40 | S1/S2 |
+| claude-fable-5-2 | $8 | $40 | $0.20 (0.025×) | $10 | 1M ctx @ standard; batch $4/$20 | S1/S2 |
+| gpt-6.2-sol | $2 | $10 | $0.10 | $2.50 | Short ≤272K incl. cached; Long $4/$15/$0.20 above | S5 |
+| gpt-6.3-astra | $8 | $40 | $0.40 | $10 | Short; Long $16/$60/$0.80 | S5 |
+| glm-5.4 | $1.4 | $4.4 | $0.26 | none listed ("Cached Input Storage: Limited-time Free") | 1M ctx; pricing identical to GLM-5.3 | S6 |
+
+**External evidence — capability (provenance-labeled):**
+- Opus 5.6 [PP, S8]: FrontierCode 2.0 Main 57.6% (xhigh, +10.3 vs 5.5); Terminal-Bench 4.1 73.0%; AutomationBench 1.5 63.0% (from 27%); AA Intelligence 65 (from 55); medium-effort FC 56% vs 5.5's 31% at lower cost/rollout; "at High effort it matches GPT-6.3 Astra's best score (61) for about one-third of the cost" (spot-verified 2026-12-27).
+- Sonnet 5.6 [PP, S8]: FC 2.0 52.1% (+9.9 vs 5.5) — the prior table's "large agentic-coding gain" re-verified with a number; TB 4.1 67.9% (−0.9); AutomationBench 50.0%; AA 59; latency class Fast (S3); Free-plan default.
+- Review-role evidence [IB, S10 spot-verified]: CodeRabbit real-PR benchmark — overall review recall Opus 73.0/73.8/75.5/74.3 vs Sonnet 70.3/70.3/70.3/71.6 (Low→xHigh; Opus leads at every effort); critical-bug recall Opus 82.5/80.7/85.1/78.1 vs Sonnet 78.4/81.4/77.3/78.4 (mixed: Sonnet edges Medium by 0.7pp, Opus leads Low/High); "difference in recall between Low and xHigh is 1.3pp"; their cost-efficiency verdict: "Sonnet 5.6 at Low or Medium as the default model for code generation and Opus 5.6 for planning and the long, build-heavy tasks". [IB, S9]: AA long-doc reasoning GDP.pdf v1.1 — Opus 42.0% (Max) vs Sonnet 39.2%; speed Sonnet 170 tok/s vs Opus 125; Sonnet cheapest per task at every effort.
+- Fable 5.2 [PP S11 + IR S12]: FrontierSWE v2 69.9% (vs GPT-6 Astra 65.5%); ARC-AGI 98.5/93.8 (v1/v2); hardware-design 83.5 (~2× predecessor 44.4); FC 2.0 49.1% @xhigh; AA sweet spot 62 @High/Xhigh ($9.08–$14.83/task) vs Max cost $26.54 (~2× 5.1's $12.99); positioned for "demanding reasoning and long-horizon agentic work", with Anthropic's standing guidance: use it "when your evals on Claude Opus 5.6 at higher effort still fall short" (S1).
+- GPT-6.3 Astra [PP, S13]: TB 4.1 67.3% @ $4.40/task ("scores higher than both Gemini 4 Neon and Claude Fable 5.2" — as of its Dec 11 release); Vals Code Migration 89.6% "sets a new high"; AA Intelligence v5.0.2 64.0; Vals Index 71.7%; persistent mode 78.5%.
+- GPT-6.2 Sol [PP S14 + community]: FC "comes within 0.5 points of GPT-6.2 Astra at about one-fifth the cost"; TB 4.0 60.61% @$1.13/test; Vals Index 65.00% (#11/41); AA-3D Elo 1259 (Astra 1318, Fable 1271).
+- GLM 5.4 [PP S7/S15 + Press S17/S18 + aggregator S19]: no provider benchmark tables; TB 44.2% ±3.4 [IB via snippet, S22]; AA Intelligence 42 (53rd of 98); win-rate vs GLM-5.3 51.1%; "marathon thinking" loops self-admitted limitation; API live via Chat Completion API (model code glm-5.4) — **drift vs the table's "not yet live" note (2026-12-21)**; 1M ctx, 128K out.
+
+**Latency signals (provenance-labeled):** Sonnet 5.6 — published comparative class "Fast" (S3) + measured 170 tok/s (S9). Opus 5.6 — published "Moderate" + 125 tok/s (S9). GLM 5.4 — operator-reported regression (2026-12-22, carried from SKILL.md:14, attribution preserved); provider-published "up to 200 tok/s off-peak, 70–80 tok/s at peak" (S7/S15); OpenRouter median output 203 vs 88 tok/s (5.4 faster) but TTFT 0.46s vs 0.24s (≈2× slower first token) (S19); AA: output speed ≈equal (84 vs 87 tok/s), TTFT 56.05s vs 32.66s (S18). Conflicting throughput measurements recorded; S-003 disposition at T3.
+
+**Comparability limitations:** TB 4.0 vs 4.1 across providers not directly comparable; AA Elo vs Index metrics differ; provider-harness numbers self-reported; Claude 4.7+ tokenizer produces ~30% more tokens for the same text (S2) — affects effective cross-family cost comparisons; SWE-bench Verified is retired/saturated (vals.ai, S16) — none of the six models appear there; **repoprompt.com/bench no longer serves standings** ("page has moved") — recorded as a run limitation (the skill's procedure cites it as an example source). Unverified/labeled items: Reddit community threads hard-blocked (r/ZaiGLM, r/ClaudeAI) — snippet-level only, never cited as observed; Fable system-card SWE-bench Pro 93.0% secondhand (not cited as observed); vals/tbench/arcprize numbers via search summaries (probe-labeled, cited with that caveat).
+
+**Source register (retrieval date 2026-12-27):** Orchestrator-fetched: S1 platform.claude.com/docs/en/about-claude/models/overview · S2 …/about-claude/pricing · S3 …/models/sonnet-5-6/overview · S4 …/models/sonnet-5-6/whats-new-sonnet-5-6 · S5 developers.openai.com/api/docs/pricing · S6 docs.z.ai/guides/overview/pricing · S7 docs.z.ai/guides/llm/glm-5.4. Probe-fetched (spot-verified where load-bearing): S8 anthropic.com/claude-opus-5-6-and-sonnet-5-6 (spot-verified) · S9 artificialanalysis.ai/models/comparisons/claude-opus-5-6-vs-claude-sonnet-5-6 · S10 coderabbit.ai/blog/claude-opus-sonnet-5-6-code-review (spot-verified) · S11 anthropic.com/claude-fable-and-mythos-5-2 · S12 rdworldonline.com (Fable 5.2 cost/AA) · S13 openai.com/index/introducing-gpt-6-3-astra · S14 openai.com/index/introducing-gpt-6-2-astra-sol · S15 z.ai/blog/glm-5.4 · S16 vals.ai/benchmarks/swebench · S17 felloai.com/glm-5-4 · S18 orcarouter.ai/blog/glm-5-4-aa-score-42 · S19 openrouter.ai/compare/z-ai/glm-5.3/z-ai/glm-5.4 · S20 snorkel.ai/blog/claude-opus-5-6-vs-sonnet-5-6 (snippet) · S22 tbench.ai (snippet). Runtime: R1 app_settings/oracle_utils reads · R2 agent_manage roles_only listing · R3 catalog cache files · R4 oracle dispatch receipts (dispatch ledger).
+
+**Canonical artifacts untouched:** `git diff --exit-code c5bc2cd -- SKILL.md docs/spec/model-routing.md docs/spec/model-routing.conformance.md` → clean; `git diff --check` → clean.
+
 ## Review and escape ledger
 
 (empty)
@@ -114,12 +151,14 @@ Pending attempts (T3, re-derived from final verdicts + observed roster): `claude
 
 - 2026-12-27 (init): `git -C /Users/bala/Sites/repoprompt-workflows status --porcelain=v1 -b` → clean on `backlog/36-model-routing-reeval`; HEAD c5bc2cd; merge-base HEAD↔main = f7cb678; spec/plan blobs verified at c5bc2cd and equal to worktree files (hash-object → 5eb31fc / 6055afc). Progress doc created (owned path).
 - 2026-12-27 (T1): plan §T1 command set run from repo root — identity match (blobs/lineage as recorded in §T1), isolation resolved (both symlinks → editing checkout; arrangement derivation recorded), seam inventory dispositioned (canonical owner + role-only consumers + fixtures + dated evidence; no operational duplicates), ten standing headings, S-010–S-019 free, README row `draft`, references/ absent.
-- Last safe checkpoint: T1 ledger commit (SHA recorded below after commit).
+- 2026-12-27 (T2): live reads recorded in §T2 (planning model, unmasked roster via oracle_utils, catalog/options layers, backend role labels); 7 orchestrator fetches + 3 delegated probes (2 spot-verified); canonical-untouched check clean; no table/log edit made.
+- Last safe checkpoint: T2 ledger commit (SHA below after commit).
 - Resume instruction (if re-entered mid-epoch): read Metadata + Task ledger + this log; re-verify branch/HEAD/dirtiness against the snapshot above; continue at the first non-green task.
 
 ## Context exception log
 
-(empty)
+- 2026-12-27 (T2, delegation event): benchmarks probe (session 9475396D) died at RepoPrompt MCP init (`agent_error`) — first infrastructure death of that delegated unit; one recovery re-dispatch (C125D9A2) with the identical brief succeeded. No coordinator substitution; the infrastructure-failure exception was not triggered. Recorded per the delegation contract.
+- 2026-12-27 (T2, verification): two load-bearing child claims re-fetched and confirmed verbatim by the orchestrator before freezing evidence — Anthropic 5.6 release numbers (S8) and CodeRabbit recall tables (S10). Delegate reports otherwise accepted with their own provenance labels.
 
 ## initialization_complete
 
