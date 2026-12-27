@@ -5,6 +5,8 @@
 - **Audited:** 2026-06-25
 - **Method:** each Goal + scenario + Proposed Surface element mapped to its realization in the workflow; evidence = workflow phase / principle / Spec File Format.
 - **Status:** the one divergence ("no open questions" empty-case) was resolved 2026-06-25 — the Spec File Format now directs an explicit `None.` when no open questions remain.
+- **Delta audited (rpw#38, 2026-12-27):** the workflow gains the mandatory buy/reuse-first scan — the Phase 2 `#### Buy/reuse-first scan (mandatory)` block, the Phase 4 completeness item, the Phase 3 record guard, the Phase 6 recheck sentence, and the Phase 7 write precondition; `docs/spec/spec.md` gains Goal 7 and scenarios S-001–S-005 plus the two surface rows below. Historical rows citing "Phase 6" for the write/index/summary steps (G1, G6, "Clear task → draft spec", "Spec index maintained", "Completion summary", "Surface: Completion Summary") now anchor at the current workflow's **Phase 7** — record-only refresh, no historical row rewritten.
+- **Coverage proof (delta, rpw#38):** audited — Goal 7; S-001–S-005; Generated Spec Document `Proposed Surface` field; Shared Quality Criteria "Buy/reuse-first scan records" row. Scenario count 17 → 22. **unreconciled:** [] (delta).
 
 ## Matrix
 
@@ -37,6 +39,14 @@
 | Surface: Generated Spec Document fields (path/title/issue/status/H1/sections) | Conformed | Spec File Format |
 | Surface: Shared Quality Criteria (contract-level/scenario/redundancy-gap-ambiguity) | Conformed | Phases 3–5 + Core Principles |
 | Surface: Completion Summary (scenario_count/tools_or_endpoints_count/open_questions) | Conformed | Phase 6 step 3 |
+| G7 dispose qualifying surfaces buy/reuse-first before finalizing | Conformed | Phase 2 `#### Buy/reuse-first scan (mandatory)` block + item 6 sentence; Phase 4 item 6; Phase 7 write precondition (staged @ rpw#38 T2; commit recorded in the loop progress doc) |
+| S-001 qualifying capabilities carry records before the surface is finalized | Conformed | Phase 2 scan block (`**Record.**` fields; implied-capability clause in `**Trigger.**`) + Phase 2 item 6 "run the buy/reuse-first scan (below) before finalizing this section" |
+| S-002 vacuous scope stated exactly once, truthfully | Conformed | Phase 2 scan block (`**Record.**` vacuity clause) + Phase 4 item 6 |
+| S-003 undecided choice carries record + numbered Open Question with recommendation | Conformed | Phase 2 scan block (`**Record.**` undecided clause — the Open Question complements, never substitutes for, the disposition) |
+| S-004 revision records touched surfaces honestly, no backfill | Conformed | Phase 2 scan block (`**Revisions.**` actual-disposition predicate; no fabricated history; supplied-context scope rule) |
+| S-005 record defects block write and index update | Conformed | Phase 4 item 6 + Phase 7 precondition (prior pass invalidated on scope, candidates, disposition, rationale, absence evidence, or linked Open Question change) |
+| Surface: Generated Spec Document `Proposed Surface` (scan-record home + vacuity alternative) | Conformed | Spec File Format `Proposed Surface` wording + Phase 2 scan block as the sole field definition |
+| Surface: Shared Quality Criteria "Buy/reuse-first scan records" | Conformed | Phase 2 scan block (adequacy + scope-discharge predicates) |
 
 ## Coverage proof
 

@@ -16,6 +16,7 @@ The Spec workflow defines how agents turn feature requests into rigorous scenari
 4. Ensure the final spec is scenario-driven, non-redundant, complete enough to test, and free of implementation planning.
 5. Apply the shared Spec Quality guidance when drafting and reviewing the spec without depending on skill auto-loading for the workflow to remain usable.
 6. Maintain the spec index and report the completed spec's key counts and unresolved questions.
+7. Dispose every nontrivial I/O or algorithmic surface in the generated spec's scope buy/reuse-first — a chosen maintained provider, a justified hand-build, or an explicit undecided state — before the Proposed Surface is finalized, and state a scope with no such surface truthfully.
 
 ## Non-Goals
 - Generate implementation plans, architecture documents, code, tests, or phased delivery schedules.
@@ -53,7 +54,7 @@ The Spec workflow defines how agents turn feature requests into rigorous scenari
 ### Scenario: Shared spec quality guidance is applied
 - **Given** the workflow drafts or reviews a spec document
 - **When** it checks the spec before writing or presenting it
-- **Then** it applies the shared Spec Quality criteria for contract-level scope, scenario quality, Proposed Surface coverage, redundancy, gaps, ambiguity, and Open Questions while preserving the workflow's concrete file-writing and index-maintenance behavior
+- **Then** it applies the shared Spec Quality criteria for contract-level scope, scenario quality, Proposed Surface coverage, buy/reuse-first scan records, redundancy, gaps, ambiguity, and Open Questions while preserving the workflow's concrete file-writing and index-maintenance behavior
 
 ### Scenario: Clarification timeout halts the workflow
 - **Given** the workflow asks the user a clarifying question
@@ -115,7 +116,34 @@ The Spec workflow defines how agents turn feature requests into rigorous scenari
 - **When** the workflow responds to the user
 - **Then** it reports the number of scenarios, the number of proposed tools or endpoints, and any open questions needing user input
 
+### Scenario S-001: Qualifying capabilities carry scan records before the surface is finalized
+- **Given** a spec run whose scope includes a nontrivial I/O or algorithmic capability, named in the proposals or necessarily implied by them
+- **When** the Proposed Surface is finalized
+- **Then** that capability carries a scan record naming every candidate considered, the recorded disposition — reuse of a named provider from the record's candidates, a justified hand-build, or undecided with its Open Question — and rationale across the materially relevant dimensions, with absence evidence where no viable candidate was found
+
+### Scenario S-002: A vacuous scope states it exactly once and truthfully
+- **Given** a spec run whose scope contains no nontrivial I/O or algorithmic capability
+- **When** the Proposed Surface is finalized
+- **Then** it carries exactly one explicit statement that no qualifying capability is in scope — never omitted, never duplicated, and never written while a qualifying capability is in scope
+
+### Scenario S-003: An undecided choice surfaces as an Open Question
+- **Given** the scan identifies viable candidates for a qualifying capability and the choice genuinely needs user input
+- **When** the Proposed Surface is finalized
+- **Then** the record names the candidates, records the disposition as undecided with trade-off rationale, and the decision appears as a numbered Open Question with a recommendation that complements — never replaces — the record's disposition
+
+### Scenario S-004: A revision records touched surfaces honestly without backfilling
+- **Given** a revision of an existing spec whose scope includes surfaces the revision adds or materially changes, already-implemented surfaces it touches, and surfaces it does not touch
+- **When** the scan runs over the revision
+- **Then** added or materially changed surfaces carry full records, touched implemented surfaces carry their actual disposition — the provider in use, or a kept hand-build with a concrete present-day reason or its original rationale recorded as unknown — and untouched surfaces are not backfilled with manufactured records
+
+### Scenario S-005: Record defects block the write and the index update
+- **Given** the final draft has a qualifying capability without an adequate record, a vacuous scope without its statement, a false or duplicated statement, or an undecided record without its Open Question
+- **When** the workflow reaches the write step
+- **Then** it writes neither the spec document nor the index row until the record defect is corrected — a prior passing check is invalidated when scope, candidates, disposition, rationale, absence evidence, or a linked Open Question changes
+
 ## Proposed Surface
+
+No nontrivial I/O or algorithmic surface is in scope for this revision (the buy/reuse-first scan gate, rpw#38): its changes are authoring-discipline text, new scenario IDs, and document metadata — stated here per the workflow's own scan.
 
 ### Workflow Invocation
 
@@ -137,7 +165,7 @@ The Spec workflow defines how agents turn feature requests into rigorous scenari
 | `Non-Goals` | yes | Explicit scope exclusions. |
 | `Constraints` | yes | Environmental realities and predetermined decisions not already self-evident from the surface. |
 | `Scenarios` | yes | Given/When/Then behavioral contract. |
-| `Proposed Surface` | yes | Tool schemas, API endpoints, parameters, return shapes, or other user-visible surfaces. |
+| `Proposed Surface` | yes | Tool schemas, API endpoints, parameters, return shapes, or other user-visible surfaces — plus one buy/reuse-first scan record per nontrivial I/O or algorithmic surface in scope, or one explicit vacuity statement when none is (fields per the workflow's Phase 2 scan block). |
 | `Open Questions` | yes | Numbered unresolved decisions with recommendations, or a statement that there are no open questions. |
 
 ### Shared Quality Criteria
@@ -147,6 +175,7 @@ The Spec workflow defines how agents turn feature requests into rigorous scenari
 | Contract-level scope | Spec content states what and why; implementation strategy, architecture, file organization, and delivery phases are excluded unless they are predetermined constraints. |
 | Scenario quality | Scenarios are declarative, observable, independent, and traceable to goals and Proposed Surface elements. |
 | Redundancy, gap, and ambiguity checks | Repeated requirements, missing scenario coverage, undefined terms, vague outcomes, missing defaults, and unresolved decisions are corrected or reported before completion. |
+| Buy/reuse-first scan records | Every nontrivial I/O or algorithmic surface in scope carries a record with candidates, a justified disposition, and rationale across the materially relevant dimensions — or the scope carries one truthful vacuity statement. |
 
 ### Completion Summary
 
