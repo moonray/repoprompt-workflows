@@ -422,7 +422,22 @@ def _issue_env(ident):
 
 
 def _map_issue_failure(message):
-    """issue.sh failures carry no codes — classify by their pinned messages."""
+    """issue.sh failures carry no codes — classify by their pinned messages.
+    The #40 ledger failures carry their own pinned prefixes and are checked
+    FIRST: a nested git diagnostic inside them (e.g. a hook printing
+    "refusing symlink") must not reclassify a commit failure."""
+    if message.startswith("ledger dirty:"):
+        # #40: a raw edit / pre-existing dirt is never swept into the engine's commit.
+        raise TwError("conflict", message)
+    if message.startswith(("ledger commit failed:", "ledger restore failed:",
+                           "ledger not clean after commit:",
+                           "ledger commit includes unexpected paths:",
+                           "ledger commit is incomplete:")):
+        # #40: the both-or-neither commit guarantee failed loudly; the engine
+        # has already restored the pre-mutation files (or the commit landed
+        # and the residue is reported, never silently left). Prefix matching,
+        # not substring: a hook's nested diagnostics cannot reclassify these.
+        raise TwError("blocked", message)
     if "must be a repo-relative path" in message:
         raise UsageError("TW_ISSUES_DIR rejected by the file engine: %s" % message)
     if "refusing symlink" in message or "must not contain symlinks" in message:
@@ -453,7 +468,8 @@ def _run_issue(ident, args, retry_lock=True):
         if r.returncode == 0:
             return r.stdout
         message = r.stderr.strip() or r.stdout.strip()
-        if ("another track-work mutation" in message) and retry_lock and attempt < _LOCK_ATTEMPTS:
+        if (message.startswith("another track-work mutation")
+                and retry_lock and attempt < _LOCK_ATTEMPTS):
             time.sleep(_LOCK_SLEEP)
             continue
         _map_issue_failure(message.splitlines()[-1] if message else "")
@@ -560,11 +576,12 @@ def _stage_body(content):
 
 
 def _item_envelope(ident, item_id, **extra):
+    issues_dir = _effective_issues_dir(ident)
     payload = {
         "backend": "file",
-        "issues_dir": ident["issues_dir"],
+        "issues_dir": issues_dir,
         "item": {"id": item_id,
-                 "path": os.path.join(ident["issues_dir"], item_id + ".md")},
+                 "path": os.path.join(issues_dir, item_id + ".md")},
     }
     payload.update(extra)
     return payload
@@ -694,7 +711,7 @@ def cmd_list_file(ctx, ident):
             continue
         items.append({"id": item_id, "title": title, "status": status,
                       "labels": labels, "repo": os.path.basename(ident["root"])})
-    return {"backend": "file", "issues_dir": ident["issues_dir"], "items": items}
+    return {"backend": "file", "issues_dir": _effective_issues_dir(ident), "items": items}
 
 
 def cmd_status_file(ctx, ident):
@@ -718,11 +735,35 @@ def cmd_status_file(ctx, ident):
                                          "labels": after.get("labels", [])})
 
 
-def _referencing_commit(root, item_id):
+def _effective_issues_dir(ident):
+    """The ledger dir exactly as the engine resolves it (#40): a NONEMPTY
+    ambient TW_ISSUES_DIR wins; an UNSET one means _issue_env injected the
+    config value; a present-but-EMPTY one falls to the engine's hard default
+    (sh's :- treats empty as unset). Canonicalized (no empty or "." path
+    components) so evidence exclusion matches the paths git reports."""
+    raw = os.environ.get("TW_ISSUES_DIR")
+    if raw:
+        d = raw
+    elif raw is None:
+        d = ident["issues_dir"] or ".agents/issues"
+    else:
+        d = ".agents/issues"
+    return "/".join(seg for seg in d.split("/") if seg not in ("", ".")) or "."
+
+
+def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
     """The landed-evidence commit (S-038 file half): a commit whose message
     references the item — padded or unpadded numeric form, digit-bounded so
     ISSUE-001 never matches an ISSUE-0010 reference. HEAD is the file backend's
-    trunk (non-GitHub repos are trunk-based; the skill commits before closing)."""
+    trunk (non-GitHub repos are trunk-based; the skill commits before closing).
+    Referencing commits whose changed paths are ALL inside the ledger dir are
+    housekeeping — the engine's own item+index syncs (#40) — and never satisfy
+    this check. So are commits whose SUBJECT carries the engine-owned
+    "track-work: " prefix (a hook-widened engine commit the engine itself
+    rejected must not authorize close later, whatever a hook stuffed into
+    it). A mixed commit (real work plus a ledger sync, the pre-#0 manual
+    convention) without the prefix still counts, and a referencing commit
+    that changed nothing (an empty anchor commit) does too."""
     base, _, num = item_id.partition("-")
     num = num.lstrip("0") or "0"
     grep = []
@@ -731,13 +772,39 @@ def _referencing_commit(root, item_id):
     rc, out = _git(["log", *grep, "--format=%H%x1f%B%x1e"], cwd=root)
     if rc != 0:
         return None
+    ledger = (issues_dir if issues_dir else ".agents/issues").strip("/")
+    # A repo-root ledger ("." - canonical, never conflated with unspecified)
+    # contains every path: excluding all of them makes close refuse without
+    # exempt labels - loud, never permissive.
+    ledger = "" if ledger in (".", "") else ledger + "/"
     rx = re.compile(r"(?<![0-9])%s-0*%s(?![0-9])" % (re.escape(base), num))
     for record in out.split("\x1e"):
         if not record.strip():
             continue
         sha, _, message = record.partition("\x1f")
-        if rx.search(message):
-            return sha.strip()
+        if not rx.search(message):
+            continue
+        subject = message.splitlines()[0] if message.strip() else ""
+        if subject.startswith("track-work: "):
+            continue          # engine-owned housekeeping namespace (#40)
+        # -z: NUL-delimited names, immune to git's path quoting;
+        # --diff-merges=first-parent: a merge is judged by what it actually
+        # brought in, so a ledger-only merge cannot pass as an empty anchor.
+        # --no-renames: a rename INTO the ledger must list the non-ledger
+        # source path too, or a genuinely mixed commit would read as
+        # ledger-only and lose its evidence value. Names are consumed RAW
+        # from NUL-delimited output - no whole-output strip, which could eat
+        # significant leading whitespace of the first filename.
+        r = subprocess.run(["git", "show", "-z", "--name-only", "--format=",
+                            "--no-renames", "--diff-merges=first-parent",
+                            sha.strip()], capture_output=True, text=True,
+                           cwd=root)
+        if r.returncode != 0:
+            continue
+        changed = [n for n in r.stdout.split("\0") if n]
+        if changed and all(n.startswith(ledger) for n in changed):
+            continue                      # ledger-only housekeeping, not landed work
+        return sha.strip()
     return None
 
 
@@ -774,7 +841,7 @@ def cmd_close_file(ctx, ident):
     if matching:
         evidence = {"check": "exempt-label", "label": matching[0]}
     else:
-        sha = _referencing_commit(ident["root"], ref)
+        sha = _referencing_commit(ident["root"], ref, _effective_issues_dir(ident))
         if sha is None:
             raise TwError("landed-evidence",
                           "no commit referencing %s found in the log and the item carries no "
