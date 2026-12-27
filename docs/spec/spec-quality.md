@@ -124,7 +124,7 @@ No nontrivial I/O or algorithmic surface is in scope for this revision (the buy/
 | `contract_level_findings` | Items that drift into implementation planning or lack what/why framing. |
 | `scenario_findings` | Scenarios that are not declarative, observable, independent, or mapped to goals. |
 | `surface_findings` | Proposed Surface elements missing scenario coverage or using unsupported names. |
-| `reuse_first_findings` | Buy/reuse-first record defects per the adequacy predicate: a qualifying surface with no record; a false, missing, or duplicate vacuity statement; named candidates with no disposition — an Open Question does not substitute; an empty-candidates record without its absence search; a hand-build without recorded justification; candidates that are not real and locatable. Blocking like every findings field — `ready` requires this field empty along with `input_error` and all others. |
+| `reuse_first_findings` | Buy/reuse-first record defects per the skill's §5a catalog, each naming the qualifying capability or vacuous scope and the specific inadequacy. Blocking like every findings field — `ready` requires this field empty along with `input_error` and all others. |
 | `redundancy_findings` | Requirements repeated across sections or represented in the wrong section. |
 | `ambiguity_findings` | Vague outcomes, undefined terms, implicit ordering, missing defaults, or placeholders. |
 | `open_question_findings` | Unresolved decisions that must become Open Questions with recommendations. |

@@ -136,7 +136,7 @@ Verify completeness:
 3. **Every scenario is independently testable.** If a scenario requires setup from another scenario, it's not independent — either merge or restructure.
 4. **Error/edge cases covered.** Empty results, large result sets, missing data, boundary conditions, cross-scope queries.
 5. **Every scenario has a stable, unique ID.** Sequential `S-NNN` IDs let Test and Loop trace tests and tasks back to the contract — no duplicates; if a scenario is removed, mark it rather than renumbering so existing IDs stay stable.
-6. **Every qualifying surface carries an adequate buy/reuse-first record, or the scope carries exactly one true vacuity statement.** Apply the Phase 2 scan's adequacy predicate; a genuine `undecided` satisfying its Open-Question contract passes.
+6. **Every qualifying surface carries an adequate buy/reuse-first record, or the scope carries exactly one true vacuity statement.** Apply the Phase 2 scan's adequacy predicate as modified by its **Revisions.** paragraph for touched, already-implemented surfaces; a genuine `undecided` satisfying its Open-Question contract passes.
 
 ### Phase 5: Ambiguity Check
 
