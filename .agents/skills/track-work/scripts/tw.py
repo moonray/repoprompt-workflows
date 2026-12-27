@@ -427,6 +427,13 @@ def _map_issue_failure(message):
         raise UsageError("TW_ISSUES_DIR rejected by the file engine: %s" % message)
     if "refusing symlink" in message or "must not contain symlinks" in message:
         raise TwError("conflict", message)
+    if "ledger dirty" in message:
+        # #40: a raw edit / pre-existing dirt is never swept into the engine's commit.
+        raise TwError("conflict", message)
+    if "ledger commit failed" in message or "ledger restore failed" in message:
+        # #40: the both-or-neither commit guarantee failed loudly; the engine
+        # has already restored the pre-mutation files.
+        raise TwError("blocked", message)
     if "issues path component is not a directory" in message:
         raise TwError("not-found", "bad issues-dir scope: %s" % message)
     if "not found:" in message:
@@ -718,11 +725,16 @@ def cmd_status_file(ctx, ident):
                                          "labels": after.get("labels", [])})
 
 
-def _referencing_commit(root, item_id):
+def _referencing_commit(root, item_id, issues_dir=".agents/issues"):
     """The landed-evidence commit (S-038 file half): a commit whose message
     references the item — padded or unpadded numeric form, digit-bounded so
     ISSUE-001 never matches an ISSUE-0010 reference. HEAD is the file backend's
-    trunk (non-GitHub repos are trunk-based; the skill commits before closing)."""
+    trunk (non-GitHub repos are trunk-based; the skill commits before closing).
+    Referencing commits whose changed paths are ALL inside the ledger dir are
+    housekeeping — the engine's own item+index syncs (#40) — and never satisfy
+    this check. A mixed commit (real work plus a ledger sync, the pre-#40
+    manual convention) still counts, and a referencing commit that changed
+    nothing (an empty anchor commit) does too."""
     base, _, num = item_id.partition("-")
     num = num.lstrip("0") or "0"
     grep = []
@@ -731,13 +743,21 @@ def _referencing_commit(root, item_id):
     rc, out = _git(["log", *grep, "--format=%H%x1f%B%x1e"], cwd=root)
     if rc != 0:
         return None
+    ledger = (issues_dir or ".agents/issues").strip("/") + "/"
     rx = re.compile(r"(?<![0-9])%s-0*%s(?![0-9])" % (re.escape(base), num))
     for record in out.split("\x1e"):
         if not record.strip():
             continue
         sha, _, message = record.partition("\x1f")
-        if rx.search(message):
-            return sha.strip()
+        if not rx.search(message):
+            continue
+        lrc, names = _git(["show", "--name-only", "--format=", sha.strip()], cwd=root)
+        if lrc != 0:
+            continue
+        changed = [n.strip() for n in names.splitlines() if n.strip()]
+        if changed and all(n.startswith(ledger) for n in changed):
+            continue                      # ledger-only housekeeping, not landed work
+        return sha.strip()
     return None
 
 
@@ -774,7 +794,8 @@ def cmd_close_file(ctx, ident):
     if matching:
         evidence = {"check": "exempt-label", "label": matching[0]}
     else:
-        sha = _referencing_commit(ident["root"], ref)
+        sha = _referencing_commit(ident["root"], ref,
+                                  ident["issues_dir"] or ".agents/issues")
         if sha is None:
             raise TwError("landed-evidence",
                           "no commit referencing %s found in the log and the item carries no "

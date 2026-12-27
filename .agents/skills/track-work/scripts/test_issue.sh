@@ -8,6 +8,8 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
 git init -q "$TMP"
 cd "$TMP"
+git config user.email t@example.com
+git config user.name T
 
 "$ISSUE" new "First issue" --type feature --priority p1 >/dev/null
 "$ISSUE" status ISSUE-001 backlog >/dev/null
@@ -51,6 +53,27 @@ fi
 
 [ "$("$ISSUE" list | wc -l | tr -d ' ')" = 4 ]
 [ "$(grep -c '^| \[ISSUE-' .agents/issues/README.md)" = 4 ]
+
+# #40: every mutation commits item+index together - the ledger never stays dirty.
+[ -z "$(git status --porcelain -- .agents/issues)" ] || { echo "engine left the ledger dirty" >&2; exit 1; }
+git log --oneline -1 >/dev/null || { echo "engine made no ledger commits" >&2; exit 1; }
+# commit failure restores the pre-mutation files and fails loudly
+# (a failing pre-commit hook is the hermetic injection: identity may fall
+# back to the machine's global config, a hook failure cannot)
+printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+if sh "$ISSUE" status ISSUE-001 review >/dev/null 2>&1; then
+  echo "commit failure silently swallowed" >&2; exit 1
+fi
+grep -q '^status: backlog' .agents/issues/ISSUE-001.md || { echo "item not restored after commit failure" >&2; exit 1; }
+[ -z "$(git status --porcelain -- .agents/issues)" ] || { echo "ledger dirty after rolled-back flip" >&2; exit 1; }
+rm -f .git/hooks/pre-commit
+# a raw ledger edit refuses loudly instead of riding the engine's commit
+printf 'raw tamper\n' >> .agents/issues/ISSUE-001.md
+if sh "$ISSUE" status ISSUE-001 review >/dev/null 2>&1; then
+  echo "raw ledger edit swept into an engine commit" >&2; exit 1
+fi
+grep -q '^status: backlog' .agents/issues/ISSUE-001.md || { echo "refusal mutated the item" >&2; exit 1; }
 
 sh -n "$ISSUE"
 echo "issue.sh tests passed"

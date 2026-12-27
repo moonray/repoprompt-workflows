@@ -754,6 +754,124 @@ class TestFileClose(FileBackendFixture):
         self.assertEqual(env["error"]["code"], "not-found")
 
 
+class TestFileLedgerCommit(FileBackendFixture):
+    """#40: engine mutations commit item+index together — both or neither."""
+
+    def git_status(self, root):
+        return subprocess.run(["git", "-C", root, "status", "--porcelain"],
+                              capture_output=True, text=True, check=True).stdout
+
+    def head_log(self, root):
+        out = subprocess.run(["git", "-C", root, "log", "-1", "--name-only",
+                              "--format=%s"], capture_output=True, text=True,
+                             check=True).stdout.splitlines()
+        return out[0], sorted(l for l in out[1:] if l.strip())
+
+    def test_status_flip_commits_item_and_index_together(self):
+        # Defect this guards (#40): the engine reported success while item and
+        # index stayed uncommitted, dirtying strictly-guarded consumer archives.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(env["ok"], True)
+        self.assertEqual(self.git_status(root), "")          # no uncommitted residue
+        subject, names = self.head_log(root)
+        self.assertEqual(subject, "track-work: ISSUE-001 -> in-progress")
+        self.assertEqual(names, [".agents/issues/ISSUE-001.md", ".agents/issues/README.md"])
+
+    def test_create_commits_item_and_index_leaving_tree_clean(self):
+        # First mutation in a fresh (unborn-HEAD) repo must commit both files.
+        root = self.make_repo()
+        code, env, out, _ = run_tw("create", "--title", "One", "--type", "bug",
+                                   "--priority", "p1", cwd=root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.git_status(root), "")
+        subject, names = self.head_log(root)
+        self.assertEqual(subject, "track-work: new ISSUE-001")
+        self.assertEqual(names, [".agents/issues/ISSUE-001.md", ".agents/issues/README.md"])
+
+    def test_idempotent_flip_commits_nothing_and_stays_clean(self):
+        # Same-state flip: no content change -> no commit; ledger stays clean.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"],
+                              capture_output=True, text=True, check=True).stdout
+        code, env, out, _ = run_tw("status", "ISSUE-001", "draft", cwd=root)
+        self.assertEqual(code, 0, out)
+        after = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"],
+                               capture_output=True, text=True, check=True).stdout
+        self.assertEqual(head, after)                        # no new commit
+        self.assertEqual(self.git_status(root), "")
+
+    def test_commit_failure_restores_ledger_and_fails_loudly(self):
+        # Defect this guards (#40): a failed commit must never strand a
+        # mutated item — typed error, files restored, ledger clean.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        hook = os.path.join(root, ".git", "hooks", "pre-commit")
+        with open(hook, "w") as f:
+            f.write("#!/bin/sh\nexit 1\n")           # hermetic commit failure
+        os.chmod(hook, 0o755)
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(env["error"]["code"], "blocked")
+        self.assertIn("ledger commit failed", env["error"]["message"])
+        self.assertIn("status: draft", self.item_text(root, "ISSUE-001"))   # restored
+        self.assertEqual(self.git_status(root), "")
+
+    def test_raw_ledger_edit_refuses_loudly(self):
+        # Suspect 3 of #40: a raw edit must not ride the engine's commit —
+        # the mutation refuses loudly and leaves the item untouched.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        with open(os.path.join(root, ".agents/issues/ISSUE-001.md"), "a") as f:
+            f.write("raw tamper\n")
+        code, env, out, _ = run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(env["error"]["code"], "conflict")
+        self.assertIn("ledger dirty", env["error"]["message"])
+        self.assertIn("raw tamper", self.item_text(root, "ISSUE-001"))      # untouched
+        self.assertEqual(self.git_status(root).splitlines(),
+                         [" M .agents/issues/ISSUE-001.md"])               # only the raw edit
+
+    def test_mixed_work_and_ledger_commit_counts_as_evidence(self):
+        # The pre-#40 manual convention committed work and the ledger flip in
+        # one commit — those historical commits must still close the item;
+        # only ledger-ONLY commits are excluded as housekeeping.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        with open(os.path.join(root, "src.txt"), "w") as f:
+            f.write("the landed work\n")
+        with open(os.path.join(root, ".agents/issues/ISSUE-001.md"), "a") as f:
+            f.write("manual ledger sync alongside the work\n")
+        subprocess.run(["git", "-C", root, "add", "src.txt", ".agents/issues/ISSUE-001.md"],
+                       check=True, capture_output=True)
+        subprocess.run(["git", "-C", root, "commit", "-qm", "Fixes ISSUE-001: work + ledger sync"],
+                       check=True, capture_output=True)
+        code, env, out, _ = run_tw("close", "ISSUE-001", cwd=root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(env["evidence"]["check"], "commit")
+
+    def test_engine_ledger_commits_are_not_landed_evidence(self):
+        # Regression guard for the #40 fix: the engine's own ledger commits
+        # reference the item but must not self-satisfy close's evidence gate;
+        # a referencing work commit still closes it.
+        root = self.make_repo()
+        run_tw("create", "--title", "One", "--type", "bug", "--priority", "p1", cwd=root)
+        run_tw("status", "ISSUE-001", "in-progress", cwd=root)
+        run_tw("status", "ISSUE-001", "review", cwd=root)
+        code, env, _, _ = run_tw("close", "ISSUE-001", cwd=root)
+        self.assertEqual(code, 1)
+        self.assertEqual(env["error"]["code"], "landed-evidence")
+        self.assertIn("status: review", self.item_text(root, "ISSUE-001"))  # no mutation
+        self.commit(root, "Fixes ISSUE-001: the real work")
+        code, env, out, _ = run_tw("close", "ISSUE-001", cwd=root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(env["evidence"]["check"], "commit")
+        self.assertIn("status: closed", self.item_text(root, "ISSUE-001"))
+
+
 class TestFileConfinement(FileBackendFixture):
     """S-016 through the CLI: traversal, symlinks, configured issues_dir."""
 

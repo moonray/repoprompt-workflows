@@ -236,12 +236,12 @@ python3 "$TW" create --title "<title>" --type bug --priority p1 [--label x,y] [-
 python3 "$TW" list [--status open]
 python3 "$TW" status ISSUE-001 <draft|backlog|in-progress|review|blocked>   # close is a separate command
 python3 "$TW" close ISSUE-001 [--reason ..]                                 # verifies landed evidence first
-# engine-level (raw): issue.sh show/block/unblock/reopen — same validations, no envelope
+# engine-level (raw): issue.sh show/block/unblock/reopen — same validations and commit discipline, no typed envelope
 ```
 - Items live as `<issues_dir>/<ID>.md` with validated YAML frontmatter (`id`, `title`, `status`, `previous_status`, `type`, `priority`, `created`, `labels`). The engine confines a repo-relative non-symlink path, validates scalar inputs, serializes mutations with a lock, and atomically replaces items/indexes. **IDs are immutable**.
 - A synced index table lives at `<issues_dir>/README.md`.
 - The issues dir is the **shared team backlog** — it is committed. If `git check-ignore <issues_dir>` says it is ignored, warn the user and fix it (gitignore negation like `!.agents/issues/`, or move the dir) before writing anything.
-- A status or item change commits the item **and** its synced index together — both or neither. Committing the item alone leaves a dirty index for the next session, and item and index drift.
+- A status or item change commits the item **and** its synced index together — both or neither, enforced by the engine itself: each mutation ends in one pathspec-confined commit of exactly those two files; a commit failure restores the pre-mutation files and fails loudly (typed `blocked`); a ledger that is already dirty or untracked (raw edit or stale temp) refuses loudly (typed `conflict`) instead of being swept into the engine's commit. Never hand-commit ledger files after an engine mutation — engine success means the ledger is clean.
 
 ## Ledger migration
 
@@ -269,7 +269,7 @@ draft → backlog → in-progress → review → CLOSE (done)
 
 An item is "done" **only when the change is verified and landed on the default branch** — a PR merged, or a trunk-based commit pushed to default and kept — never when code is merely local or sitting on an unmerged branch. (`review` is the step before: code posted for verification but not yet landed; don't conflate the two.)
 
-- Close via `python3 "$TW" close <ref> [--reason ..]`: the CLI verifies the landed evidence (a digit-bounded `Fixes #N`/`Closes #N` referencing commit on the default branch, or a merged PR; `ISSUE-NNN`/`ISSUE-N` references on the file backend) or an exempt label before mutating, and reads closed state back. You still verify the change itself (tests, review) and update any configured terminal board state; the close comment names the locking test when one exists.
+- Close via `python3 "$TW" close <ref> [--reason ..]`: the CLI verifies the landed evidence (a digit-bounded `Fixes #N`/`Closes #N` referencing commit on the default branch, or a merged PR; `ISSUE-NNN`/`ISSUE-N` references on the file backend — excluding commits that only touch the ledger dir: the engine's own item+index syncs are housekeeping, not landed work) or an exempt label before mutating, and reads closed state back. You still verify the change itself (tests, review) and update any configured terminal board state; the close comment names the locking test when one exists.
 - If `close_gate.enforcement` names a workflow (e.g. `issue-close-check.yml`), **do not** use `gh issue close` for a code fix — that workflow will reopen it. Close only via the referencing commit/PR.
 - Don't set `review` until the change is **posted for verification** (PR opened / branch pushed, or committed + pushed to default in a trunk flow) — not while it's only local. `done` (close) is the further gate: the change must have **landed on the default branch** (PR merged, or trunk commit verified + kept).
 - Name the locking test (under `close_gate.locking_test_dir`) in the close comment when one exists.
