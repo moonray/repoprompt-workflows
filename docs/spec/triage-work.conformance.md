@@ -27,7 +27,7 @@ Implementation audited: `.agents/skills/triage-work/SKILL.md` (guidance artifact
 | S-002 fan-out incl. cross-ledger; gaps reported | Conformed | `### 1` (16–20): external ledgers named/pinned, per-repo backend, diagnostics, "stated gap… never a silent omission" |
 | S-003 body-grounded gathering | Conformed | `### 1` (18–20): "with full bodies", labels-carry-taxonomy-not-substance rationale, dimensions discovered per repo |
 | S-004 ground-truth verification precedes mutation | Conformed | `### 2` (22–32): "verified this run" demand quoted, four verification classes + external-party comms grounding, disposition cites verification |
-| S-005 evidence-verified closure + boundary re-read | Conformed | `### 3` close bullet (36): own-gate evidence (SHA, green-run list, soak, elapsed box), shared-ledger reconciliation |
+| S-005 evidence-verified closure + boundary re-read | Conformed | `### 3` close bullet (36): own-gate evidence (SHA, green-run list, soak, elapsed box), doc-freshness result for code/doc/steering-touching items (`document` code-mode audit, track-work canonical), shared-ledger reconciliation |
 | S-006 dedup folds nuance first | Conformed | `### 3` dedup bullet (37): fold-then-close, cross-link, "a bare close loses content" |
 | S-007 taxonomy repair applied-or-flagged | Conformed | `### 3` repair bullet (38): clear-cut direct with why; judgment calls flagged and held |
 | S-008 reserved follow-ups filed; no speculative stubs | Conformed | `### 3` follow-up bullet (39): reserved follow-up filed; trigger-note instead of stub |

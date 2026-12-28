@@ -33,7 +33,7 @@ Record what was checked and the result; the disposition cites the verification, 
 
 ### 3. Clean — evidence-first mutations, judgment calls flagged
 
-- **Close** only against the item's own gate, with the evidence in the close-out (SHA, green-run list, soak result, elapsed box). Re-read the ledger at the commitment boundary — it is shared with humans and other agents, and concurrent closure must be reconciled, not duplicated.
+- **Close** only against the item's own gate, with the evidence in the close-out (SHA, green-run list, soak result, elapsed box). For items whose change touched code, docs, or agent-steering surfaces, the close-out also carries track-work's doc-freshness result (`document` code-mode audit; track-work canonical). Re-read the ledger at the commitment boundary — it is shared with humans and other agents, and concurrent closure must be reconciled, not duplicated.
 - **Dedup** by folding first: any unique detail, criterion, or open comment in the duplicate lands in the canonical item *before* the duplicate closes, cross-linked. A bare close loses content.
 - **Repair taxonomy**: label the unlabeled, correct drifted priority/status (backlog-but-actually-blocked, p1-no-longer). Clear-cut fixes apply directly with a one-line why; judgment calls are flagged in the report and wait for the user.
 - **File reserved follow-ups**: a close-out that explicitly reserves a follow-up gets it filed as its own item. Unmaterialized future work does **not** get a speculative stub — record a trigger note on the relevant item ("create the item when details arrive") instead.
